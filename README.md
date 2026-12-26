@@ -83,7 +83,10 @@ where it does not fit, and the choice of file and KV precision matters as much a
 python experiments/sweep.py results/my-machine Q8_0.gguf Q4_K_M.gguf Q3_K_M.gguf
 python experiments/quality.py results/my-machine text.txt Q8_0.gguf Q8_0.gguf Q4_K_M.gguf Q3_K_M.gguf
 python experiments/evaluate.py results/my-machine
+python experiments/report.py results/my-machine
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to share results from your GPU.
 
 ## Develop
 
