@@ -82,7 +82,7 @@ def _gb(n: float) -> str:
     return f"{n / (1 << 30):.2f} GiB"
 
 
-def make_plans(a: argparse.Namespace, say=print) -> tuple[list[Plan], dict, Speed, object]:
+def make_plans(a: argparse.Namespace, say=print) -> tuple[list[Plan], dict, dict, object]:
     machine = hardware.detect()
     gpu = machine.gpu
     vram = gpu.free_mib if gpu else 0
@@ -96,7 +96,7 @@ def make_plans(a: argparse.Namespace, say=print) -> tuple[list[Plan], dict, Spee
     limits = Limits(vram, ram, min_kv=a.min_kv, min_speed=a.min_speed, max_loss=a.max_loss)
     gpu_name = gpu.name if gpu else "none"
     prior = Speed.from_bandwidth(hardware.gpu_bandwidth_gbps(gpu_name), machine.ram_gbps)
-    speed, _ = store.calibrated_speed(prior, gpu_name)
+    speeds: dict[str, Speed] = {}  # by architecture
 
     catalog = store.catalog()
     names = [a.model] if a.model else sorted(catalog, key=lambda n: -catalog[n]["tier"])
@@ -106,12 +106,17 @@ def make_plans(a: argparse.Namespace, say=print) -> tuple[list[Plan], dict, Spee
     for name in names:
         found = store.resolve(name, max_gb)
         models.update({(m.name, m.source): m for m in found})
+        for m in found:
+            if m.arch not in speeds:
+                speeds[m.arch] = store.calibrated_speed(prior, gpu_name, m.arch)
+        # All files of one name share an architecture, so one search can compare them.
+        speed = speeds[found[0].arch] if found else prior
         plans += search(found, a.context, limits, speed, store.quality_table(), machine.threads)
         if any(p.tokens_per_s >= a.min_speed for p in plans):
             break  # models are tried best first, so a good plan ends the search
     if not a.model:
         plans.sort(key=lambda p: (min(p.tokens_per_s, a.min_speed), p.quality_rank), reverse=True)
-    return plans, models, speed, machine
+    return plans, models, speeds, machine
 
 
 def distinct(plans: list[Plan], count: int) -> list[Plan]:
@@ -221,18 +226,19 @@ def cmd_models(_: argparse.Namespace) -> int:
 
 def cmd_plan(a: argparse.Namespace) -> int:
     say = (lambda s: print(s, file=sys.stderr)) if a.json else print
-    plans, models, speed, machine = make_plans(a, say)
+    plans, models, speeds, machine = make_plans(a, say)
     top = distinct(plans, a.top)
     if a.json:
-        out = {"machine": machine.as_dict(), "speed": asdict(speed),
+        out = {"machine": machine.as_dict(), "speed": {k: asdict(v) for k, v in speeds.items()},
                "plans": [p.as_dict() for p in top]}  # fmt: skip
         print(json.dumps(out, indent=2))
         return 0 if top else 1
     if not top:
         return _no_plan(a)
     for i, p in enumerate(top):
-        print(("Best plan\n" if i == 0 else f"\nAlternative {i}\n")
-              + describe(p, models[p.config.model, p.config.source], speed))  # fmt: skip
+        m = models[p.config.model, p.config.source]
+        print("Best plan" if i == 0 else f"\nAlternative {i}")
+        print(describe(p, m, speeds[m.arch]))
     print("\n" + why(top[0], a))
     c = top[0].config
     print("\nllama-server " + " ".join(engine.model_args(c.source) + c.args()))
@@ -259,11 +265,12 @@ def _ask(server: engine.Server, messages: list[dict], max_tokens: int) -> str:
 
 def cmd_run(a: argparse.Namespace) -> int:
     engine.find("llama-server")
-    plans, models, speed, machine = make_plans(a)
+    plans, models, speeds, machine = make_plans(a)
     if not plans:
         return _no_plan(a)
     plan: Plan | None = plans[0]
     m = models[plan.config.model, plan.config.source]
+    speed = speeds[m.arch]
     free = machine.gpu.free_mib if machine.gpu else None
     print(describe(plan, m, speed))
     print(why(plan, a))
@@ -322,10 +329,11 @@ def neighbours(c: Config, m: ModelInfo) -> list[Config]:
 def cmd_bench(a: argparse.Namespace) -> int:
     say = (lambda s: print(s, file=sys.stderr)) if a.json else print
     engine.find("llama-bench")
-    plans, models, speed, machine = make_plans(a, say)
+    plans, models, speeds, machine = make_plans(a, say)
     if not plans:
         return _no_plan(a)
     m = models[plans[0].config.model, plans[0].config.source]
+    speed = speeds[m.arch]
     if not may_download(m, a.yes):
         return 1
     gpu = machine.gpu.name if machine.gpu else "none"

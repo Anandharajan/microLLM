@@ -181,3 +181,11 @@ def test_vram_against_a_quadro_p1000(layers, ctx, kv, weights, peak):
     estimate = weights + (mem.kv + mem.compute + mem.driver) / MIB
     print(estimate - peak)
     assert -20 < estimate - peak < 150
+
+
+def test_hybrid_allowance_covers_granite():
+    """Largest shortfall measured on a Quadro P1000 without the allowance was 129 MiB."""
+    m = model()
+    plain = estimate_memory(m, cfg(m)).vram
+    m.recurrent = True
+    assert estimate_memory(m, cfg(m)).vram - plain >= 129 * MIB

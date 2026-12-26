@@ -37,7 +37,8 @@ def test_moe_experts_are_separated(tmp_path):
 
 def test_only_attention_layers_store_kv(tmp_path):
     tiny(tmp_path / "m.gguf", attention={1, 3})
-    assert load_local(tmp_path / "m.gguf").kv_values_per_token == 2 * 2 * 32
+    m = load_local(tmp_path / "m.gguf")
+    assert m.kv_values_per_token == 2 * 2 * 32 and m.recurrent
 
 
 def test_tied_output_is_counted_on_the_gpu(tmp_path):

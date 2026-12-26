@@ -140,3 +140,27 @@ def test_bench_does_not_calibrate_on_spilled_runs(moe, monkeypatch, capsys):
 def test_plan_explains_its_choice(moe, capsys):
     cli.main(["plan", moe, "-c", "1024"])
     assert "best quality that reaches 5 tokens/s" in capsys.readouterr().out
+
+
+def test_calibration_is_kept_per_architecture(moe):
+    from dataclasses import asdict
+
+    from microllm.gguf import load_local
+    from microllm.planner import Config, Speed
+
+    m, prior = load_local(moe), Speed(0.02, 0.05, 0.004)
+    c = Config("moe", moe, 1024, 7, 0, "f16")
+    sample = {"gpu": "g", "model": asdict(m), "config": asdict(c), "tps": 20.0, "depth": 0}
+    store.add_samples([sample])
+    assert store.calibrated_speed(prior, "g", "llama").calibrated
+    assert not store.calibrated_speed(prior, "g", "other").calibrated
+    m.arch = "other"
+    store.add_samples([{**sample, "model": asdict(m), "config": {**asdict(c), "model": "x"}}])
+    assert store.calibrated_speed(prior, "g", "other").calibrated
+
+
+def test_shipped_quality_belongs_to_the_catalog():
+    table = store.quality_table()
+    files = {f.removesuffix(".gguf") for f in store.catalog()["olmoe-7b"]["files"]}
+    assert table["OLMoE-1B-7B-0125-Instruct-Q8_0", "f16"] == 0
+    assert {f for f, _ in table} <= files

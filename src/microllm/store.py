@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from importlib import resources
 from pathlib import Path
 
@@ -33,7 +33,7 @@ def quality_table() -> dict[tuple[str, str], float]:
 
 def load_hf(repo: str, file: str, tier: int = 0) -> ModelInfo:
     key = hashlib.sha256(f"{repo}/{file}".encode()).hexdigest()[:24]
-    cache = home() / "headers" / f"v2-{key}.json"
+    cache = home() / "headers" / f"v3-{key}.json"
     if cache.exists():
         try:
             return ModelInfo(**{**json.loads(cache.read_text("utf-8")), "tier": tier})
@@ -101,11 +101,17 @@ def add_samples(new: list[dict]) -> None:
     _samples_path().write_text(json.dumps(list(merged.values()), indent=1), "utf-8")
 
 
-def calibrated_speed(prior: Speed, gpu: str) -> tuple[Speed, int]:
-    """Refit the speed model from every measurement stored for this GPU."""
+def calibrated_speed(prior: Speed, gpu: str, arch: str) -> Speed:
+    """Refit the speed model from the measurements stored for this GPU.
+
+    Constants do not carry over between architectures, so measurements of the same one are used
+    alone when there are any. Otherwise the result is still marked as not calibrated.
+    """
     rows = [
         (ModelInfo(**s["model"]), Config(**s["config"]), s["tps"], s["depth"])
         for s in load_samples()
         if s["gpu"] == gpu
     ]
-    return calibrate(rows, prior), len(rows)
+    same = [r for r in rows if r[0].arch == arch]
+    speed = calibrate(same or rows, prior)
+    return speed if same else replace(speed, calibrated=False)

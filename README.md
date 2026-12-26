@@ -6,9 +6,18 @@ microLLM looks at your GPU and RAM, reads the header of a model file, and works 
 KV cache precision and GPU/CPU split fit together. It then runs the model with an unmodified
 [llama.cpp](https://github.com/ggml-org/llama.cpp) and shows the speed and memory you really got.
 
-> **Early version.** The memory and speed numbers in a plan are estimates until you run
-> `microllm bench` on your own machine. Only one GPU has been tested so far, a laptop's 4 GB
-> Quadro P1000. See [results](results/README.md).
+On a laptop with a 4 GB Quadro P1000, with models slightly too big for the card:
+
+| Tokens per second | microLLM's choice | llama.cpp automatic fit | Automatic fit, tuned margin |
+| --- | --- | --- | --- |
+| OLMoE-1B-7B Q4_K_M | 27.8 | 22.3 | 26.9 |
+| Granite 4.0 H Tiny Q4_K_M | 23.8 | 19.5 | 21.9 |
+
+The lead over the default is real, but a tuned automatic fit comes close. [All results](results/README.md),
+including where the planner was wrong.
+
+> **Early version.** Only this one GPU has been tested. The numbers in a plan are estimates until
+> you run `microllm bench` on your own machine.
 
 ## Install
 
@@ -65,8 +74,8 @@ one. [docs/method.md](docs/method.md) gives the formulas and their limits.
 
 ## What it does not do yet
 
-- Quality loss is not measured for the built-in models, so by default files are ranked by model
-  and bits per weight. `--max-loss` finds no plan until measurements are added.
+- Quality loss is measured only for three `olmoe-7b` files. Other files are ranked by model and bits
+  per weight, and `--max-loss` finds no plan for them.
 - Only one NVIDIA GPU is used. Other machines get CPU plans.
 - There is no speculative decoding.
 - Speeds for GPUs other than the test machine are estimates from published memory bandwidth.

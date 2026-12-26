@@ -1,0 +1,9 @@
+{"file": "OLMoE-1B-7B-0125-Instruct-Q8_0", "kv": "f16", "kld": 0.0, "stderr": 0.0, "reference": "OLMoE-1B-7B-0125-Instruct-Q8_0", "context": 2048, "chunks": 20}
+{"file": "OLMoE-1B-7B-0125-Instruct-Q8_0", "kv": "q8_0", "kld": 0.00569, "stderr": 0.000191, "reference": "OLMoE-1B-7B-0125-Instruct-Q8_0", "context": 2048, "chunks": 20}
+{"file": "OLMoE-1B-7B-0125-Instruct-Q8_0", "kv": "q4_0", "kld": 0.033584, "stderr": 0.000684, "reference": "OLMoE-1B-7B-0125-Instruct-Q8_0", "context": 2048, "chunks": 20}
+{"file": "OLMoE-1B-7B-0125-Instruct-Q4_K_M", "kv": "f16", "kld": 0.072409, "stderr": 0.001068, "reference": "OLMoE-1B-7B-0125-Instruct-Q8_0", "context": 2048, "chunks": 20}
+{"file": "OLMoE-1B-7B-0125-Instruct-Q4_K_M", "kv": "q8_0", "kld": 0.072139, "stderr": 0.001052, "reference": "OLMoE-1B-7B-0125-Instruct-Q8_0", "context": 2048, "chunks": 20}
+{"file": "OLMoE-1B-7B-0125-Instruct-Q4_K_M", "kv": "q4_0", "kld": 0.090314, "stderr": 0.001213, "reference": "OLMoE-1B-7B-0125-Instruct-Q8_0", "context": 2048, "chunks": 20}
+{"file": "OLMoE-1B-7B-0125-Instruct-Q3_K_M", "kv": "f16", "kld": 0.16693, "stderr": 0.002284, "reference": "OLMoE-1B-7B-0125-Instruct-Q8_0", "context": 2048, "chunks": 20}
+{"file": "OLMoE-1B-7B-0125-Instruct-Q3_K_M", "kv": "q8_0", "kld": 0.166672, "stderr": 0.002235, "reference": "OLMoE-1B-7B-0125-Instruct-Q8_0", "context": 2048, "chunks": 20}
+{"file": "OLMoE-1B-7B-0125-Instruct-Q3_K_M", "kv": "q4_0", "kld": 0.182764, "stderr": 0.00256, "reference": "OLMoE-1B-7B-0125-Instruct-Q8_0", "context": 2048, "chunks": 20}

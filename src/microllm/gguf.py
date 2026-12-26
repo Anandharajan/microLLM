@@ -184,6 +184,7 @@ class ModelInfo:
     max_expert_tensor: int
     max_dense_tensor: int = 0  # largest tensor of a layer that is not an expert
     ff_values: int = 0  # widest feed-forward activation per token, over all used experts
+    recurrent: bool = False  # some layers keep a recurrent state instead of a KV cache
     params: int = 0
     tier: int = 0  # catalog ordering between models; higher is preferred
 
@@ -289,6 +290,7 @@ def summarize(headers: list[Header], file_bytes: int, name: str, source: str) ->
         max_expert_tensor=max_expert,
         max_dense_tensor=max_dense,
         ff_values=ff,
+        recurrent=not all(attention),
         params=sum(h.params for h in headers),
     )
 

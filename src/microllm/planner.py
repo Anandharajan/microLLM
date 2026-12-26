@@ -17,6 +17,9 @@ KV_BYTES = {"f16": 2.0, "q8_0": 34 / 32, "q4_0": 18 / 32}
 KV_ORDER = ["f16", "q8_0", "q4_0"]  # best quality first
 DRIVER_MIB = 120  # CUDA context and allocator overhead outside llama.cpp's own buffers
 RAM_RESERVE_MIB = 1024
+# Allowance for recurrent state and its buffers. Granite 4.0 H Tiny used 90 to 129 MiB more than
+# the formula said without it; see results/README.md.
+HYBRID_MIB = 150
 
 
 @dataclass(frozen=True)
@@ -119,6 +122,8 @@ def estimate_memory(m: ModelInfo, c: Config) -> Memory:
         compute += 2 * m.max_dense_tensor  # layers in RAM are copied in for prompt batches
     if c.cpu_moe_layers and m.is_moe:
         compute += m.max_expert_tensor  # prompt batches copy CPU experts through the GPU
+    if m.recurrent:
+        compute += HYBRID_MIB * MIB
     ram = m.weight_bytes - weights + int(kv_total) - kv + 256 * MIB
     return Memory(weights, kv, compute, DRIVER_MIB * MIB, max(0, ram))
 

@@ -1,6 +1,7 @@
 # Method
 
-This describes what version 0.1.0 does. The code is `src/microllm/planner.py`.
+This describes the current code. The paper's test used the tag `paper-test-2026-12-26`; the two later
+changes are listed in [results](../results/README.md). The code is `src/microllm/planner.py`.
 
 ## Choices
 
@@ -48,7 +49,7 @@ above the measured peak.
 A setting is allowed when VRAM is at most the free memory minus a 200 MiB margin. RAM use is the
 rest of the weights and KV plus 256 MiB, checked against free RAM minus a 1 GiB reserve.
 
-Recurrent state in hybrid models is not counted. Memory-mapped weights and multimodal projectors
+Models with recurrent layers get a flat allowance of 150 MiB instead of a formula. Memory-mapped weights and multimodal projectors
 are not modelled.
 
 ## Speed
@@ -65,7 +66,8 @@ values for the GPU, and a measured copy speed for RAM. They are guesses until ca
 
 `microllm bench` measures up to three placements of the chosen plan with llama-bench. All stored
 measurements for the GPU are then fitted by least squares on relative error, with a weak pull to the
-starting values and no negative constants. This model does not cover prompt processing speed.
+starting values and no negative constants. Measurements of the same architecture are used
+alone when there are any, because constants did not carry over from OLMoE to Granite. This model does not cover prompt processing speed.
 
 ## Quality and the final choice
 

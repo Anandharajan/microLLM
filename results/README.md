@@ -1,52 +1,91 @@
 # Results
 
-## Quadro P1000 laptop, OLMoE-1B-7B Q4_K_M (26 December 2026)
+One laptop: Quadro P1000 (4 GB), Core i7-8750H, 32 GB of 2400 MT/s RAM, Windows 11, mains power,
+llama.cpp b13718 with CUDA 12.4. 26 December 2026. Three repeats per setting. Do not expect the
+same numbers on another computer.
 
-Partial. Two more weight files, a second model and the quality measurements are still to come.
+## The planner against llama.cpp's automatic fit
 
-Machine: Quadro P1000 (4 GB), Core i7-8750H, 32 GB of 2400 MT/s RAM, Windows 11, mains power,
-llama.cpp b13718 with CUDA 12.4. Sweep code: commit 3ffc447. Depth 3072 tokens, prompt 512,
-64 generated tokens, mean of three repeats, all layers on the GPU except the experts listed.
+The planner chose its settings without any measurement from this machine. Both ran through
+llama-server on the same real text: 3072 tokens of context, a 512-token prompt, 64 generated tokens.
 
-Generation speed in tokens per second, by number of layers whose experts are in RAM:
-
-| KV cache | 0 | 4 | 8 | 12 | 16 |
-| --- | --- | --- | --- | --- | --- |
-| f16 | 6.53, spilled | 31.42 | 22.57 | 20.09 | 18.08 |
-| q8_0 | 8.74, spilled | 31.61 | 25.69 | 21.67 | 15.34 |
-| q4_0 | 10.05, spilled | 31.70 | 24.53 | 20.26 | 17.16 |
-
-"Spilled" means that llama.cpp's buffers were larger than the free GPU memory, so the Windows
-driver used shared system memory. The q8_0 row with 16 layers is noisy: 17.8, 15.8 and 12.4.
-
-Other ways to run the same file, through llama-server on real text with the same depth:
-
-| Setting | Tokens per second | Peak GPU memory |
+| Generation speed, tokens per second | OLMoE-1B-7B Q4_K_M | Granite 4.0 H Tiny Q4_K_M |
 | --- | --- | --- |
-| Best f16 setting of the sweep, 4 layers in RAM | 29.9 | 3787 MiB |
-| llama.cpp automatic fit, 128 MiB margin | 25.3 | 3289 MiB |
-| llama.cpp automatic fit, default 1024 MiB margin | 20.6 | 2387 MiB |
-| llama.cpp `--moe-cache-fit` | 21.5 | 2347 MiB |
-| Ollama defaults | 21.0 | 2379 MiB |
+| microLLM's choice | 27.8 (26.7 to 28.7) | 23.8 (23.5 to 23.9) |
+| Automatic fit, default 1024 MiB margin | 22.3 (21.5 to 23.0) | 19.5 (19.3 to 19.7) |
+| Automatic fit, 128 MiB margin | 26.9 (26.6 to 27.1) | 21.9 (21.8 to 22.0) |
 
-The first row was chosen by looking at the sweep, not by the planner. The Ollama row leaves
-out its warm-up request, which loaded the model and ran at 11.6.
+microLLM was 25% and 22% faster than the default. Most of that comes from using more of the GPU's
+memory: once automatic fit is told to leave only 128 MiB, the lead is 3%, which is within run-to-run
+variation, and 9%.
 
-What this shows so far:
+## How close is the planner to the best setting?
 
-- Placement matters most. Four layers of experts in RAM ran about five times as fast as none.
-- KV precision made no clear difference to speed at the same placement. Joint choice has not been
-  shown to beat choosing placement alone on this file: with the planner's 200 MiB margin the
-  placement-only choice is 22.6 and the joint choice 31.7, but with a 100 MiB margin they are 31.4
-  and 31.7. The sweep moves four layers at a time, which exaggerates the first gap.
-- Estimated GPU memory was 99 to 105 MiB above the measured peak in all 12 settings that fitted.
-- After fitting on three f16 settings, the median speed error on the other nine was 10%, and the
-  worst 29%.
+The sweep has 43 settings of three OLMoE files. The speed model was fitted on three of them and
+predicted the rest. For each limit on quality loss, the planner's choice was compared with the
+fastest setting measured, and with a planner that may only use a 16-bit KV cache.
 
-**A correction made after seeing these numbers:** the evaluation first used a spilled run for
-fitting, which made the planner choose a setting at 17.2 tokens per second. Spilled runs are now
-excluded. The next sweep also measures every placement next to the memory limit, in shuffled order.
-The planner and evaluation code are frozen before any other file is measured.
+| Loss limit | Fastest measured | Planner | Planner, f16 KV only |
+| --- | --- | --- | --- |
+| 0.0000 | 18.0 | 17.2 | 17.2 |
+| 0.0057 | 18.1 | 17.2 | 17.2 |
+| 0.0336 | 18.1 | 15.2 | 17.2 |
+| 0.0721 | 32.8 | 28.9 | 17.2 |
+| 0.0724 | 32.8 | 28.9 | 27.2 |
+| 0.0903 | 35.2 | 33.2 | 27.2 |
+| 0.1667 | 41.6 | 41.6 | 27.2 |
+| 0.1669 | 42.7 | 41.6 | 40.5 |
+| 0.1828 | 43.3 | 43.3 | 40.5 |
 
-`p1000-olmoe/other` holds earlier dense-model runs used to derive the memory formula, and the output
-of a first user trial. User folder names were removed from paths in these files.
+- The planner was 5% slower than the best setting at the median, and 16% slower at worst.
+- **Choosing KV precision together with the rest gives a modest and uneven gain.** It ranges from
+  11% slower to 22% faster than f16 only. The rows at 0.0721 and 0.1667 look better than they are:
+  the f16 file misses those limits by less than the measurement error.
+- The f16-only column was added after the results were seen.
+
+## Quality loss
+
+Mean KL divergence from the Q8_0 file with an f16 KV cache, on 20 chunks of 2048 tokens of
+WikiText-2. This is not the loss from the original 16-bit model, and it is not a benchmark score.
+
+| Weights | f16 KV | q8_0 KV | q4_0 KV |
+| --- | --- | --- | --- |
+| Q8_0 | 0 | 0.006 | 0.034 |
+| Q4_K_M | 0.072 | 0.072 | 0.090 |
+| Q3_K_M | 0.167 | 0.167 | 0.183 |
+
+An 8-bit KV cache cost almost nothing here. The weight file matters much more.
+
+## How good are the predictions?
+
+| Model | Median speed error | Worst | Memory estimate minus measured peak |
+| --- | --- | --- | --- |
+| OLMoE Q8_0 | 4% | 25% | 99 to 236 MiB, all OLMoE files |
+| OLMoE Q4_K_M | 16% | 38% | |
+| OLMoE Q3_K_M | 18% | 49% | |
+| Granite, using OLMoE's constants | 68% | 80% | -129 to -90 MiB |
+
+**Granite shows two failures.** Speed constants measured on one architecture do not carry over to
+another. And the formula left out Granite's recurrent state, so memory was underestimated; only the
+200 MiB safety margin kept those settings from overflowing. No setting that the planner allowed
+overflowed.
+
+## Changes made after the test
+
+The results above come from commit 6325796 (tag `paper-test-2026-12-26`), unchanged. Later code:
+
+- uses speed measurements only from the same architecture, and calls others an estimate. Fitted on
+  three of Granite's own settings, the median error on its other 12 is 1%, and the worst 6%;
+- adds 150 MiB for models with recurrent layers, which puts the Granite estimate 21 to 60 MiB above
+  the measured peak. This number was chosen from the same data, so it has not been tested.
+
+## Files
+
+- `p1000-olmoe-2`, `p1000-granite`: the test. `report.md` lists every setting.
+- `p1000-olmoe`: an earlier sweep of one file, used to correct the evaluation. Not part of the test.
+  It also holds the Ollama comparison (21.0 tokens per second, against 20.6 for automatic fit then).
+- `run-notes`: scripts, stage times and power samples. The laptop was on mains power throughout, no
+  run failed, and none was repeated or left out. Another GPU benchmark was paused for the test; the
+  GPU was empty before the first run and before each server test, but was not watched in between.
+
+User folder names were removed from paths. The reference probabilities (2 GB) are not included.

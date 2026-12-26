@@ -1,0 +1,145 @@
+{
+  "calibrated_on": [
+    {
+      "file": "OLMoE-1B-7B-0125-Instruct-Q4_K_M",
+      "kv": "f16",
+      "cpu_moe": 16,
+      "gpu_layers": 17,
+      "tps": 20.500156,
+      "predicted": 20.64687269255738,
+      "error": null,
+      "spilled": false
+    },
+    {
+      "file": "OLMoE-1B-7B-0125-Instruct-Q4_K_M",
+      "kv": "f16",
+      "cpu_moe": 6,
+      "gpu_layers": 17,
+      "tps": 29.679279,
+      "predicted": 28.708995156320803,
+      "error": null,
+      "spilled": false
+    },
+    {
+      "file": "OLMoE-1B-7B-0125-Instruct-Q4_K_M",
+      "kv": "f16",
+      "cpu_moe": 4,
+      "gpu_layers": 17,
+      "tps": 30.273437,
+      "predicted": 31.140958850064486,
+      "error": null,
+      "spilled": false
+    }
+  ],
+  "speed": {
+    "gpu_s_per_gb": 0.019895150018931936,
+    "cpu_s_per_gb": 0.0645269328602844,
+    "fixed_s": 0.00392507683065854,
+    "calibrated": true
+  },
+  "margin_mib": 200,
+  "blind_speed_error": {
+    "granite-4.0-h-tiny-Q4_K_M": {
+      "n": 15,
+      "median": 0.6813887970951154,
+      "worst": 0.8007166682413978
+    }
+  },
+  "memory_error_mib": {
+    "min": -128.870849609375,
+    "max": -89.886474609375
+  },
+  "wrongly_judged_to_fit": 0,
+  "wrongly_judged_not_to_fit": 3,
+  "borderline_spill": [],
+  "limits": [
+    {
+      "max_loss": null,
+      "oracle": {
+        "file": "granite-4.0-h-tiny-Q4_K_M",
+        "kv": "q4_0",
+        "cpu_moe": 5,
+        "gpu_layers": 41,
+        "tps": 24.704295,
+        "predicted": 41.177989456066044,
+        "error": null,
+        "spilled": false
+      },
+      "planner": {
+        "file": "granite-4.0-h-tiny-Q4_K_M",
+        "kv": "q4_0",
+        "cpu_moe": 6,
+        "gpu_layers": 41,
+        "tps": 24.402259,
+        "predicted": 40.58407858844906,
+        "error": null,
+        "spilled": false
+      },
+      "weights 1st": {
+        "file": "granite-4.0-h-tiny-Q4_K_M",
+        "kv": "f16",
+        "cpu_moe": 6,
+        "gpu_layers": 41,
+        "tps": 23.789794,
+        "predicted": 39.99989311680059,
+        "error": null,
+        "spilled": false
+      },
+      "placement": {
+        "file": "granite-4.0-h-tiny-Q4_K_M",
+        "kv": "f16",
+        "cpu_moe": 6,
+        "gpu_layers": 41,
+        "tps": 23.789794,
+        "predicted": 39.99989311680059,
+        "error": null,
+        "spilled": false
+      }
+    }
+  ],
+  "with_100_mib_margin": [
+    {
+      "max_loss": null,
+      "oracle": {
+        "file": "granite-4.0-h-tiny-Q4_K_M",
+        "kv": "q4_0",
+        "cpu_moe": 5,
+        "gpu_layers": 41,
+        "tps": 24.704295,
+        "predicted": 41.177989456066044,
+        "error": null,
+        "spilled": false
+      },
+      "planner": {
+        "file": "granite-4.0-h-tiny-Q4_K_M",
+        "kv": "q4_0",
+        "cpu_moe": 5,
+        "gpu_layers": 41,
+        "tps": 24.704295,
+        "predicted": 41.177989456066044,
+        "error": null,
+        "spilled": false
+      },
+      "weights 1st": {
+        "file": "granite-4.0-h-tiny-Q4_K_M",
+        "kv": "f16",
+        "cpu_moe": 5,
+        "gpu_layers": 41,
+        "tps": 24.503083,
+        "predicted": 40.576707497096514,
+        "error": null,
+        "spilled": false
+      },
+      "placement": {
+        "file": "granite-4.0-h-tiny-Q4_K_M",
+        "kv": "f16",
+        "cpu_moe": 5,
+        "gpu_layers": 41,
+        "tps": 24.503083,
+        "predicted": 40.576707497096514,
+        "error": null,
+        "spilled": false
+      }
+    }
+  ]
+}
