@@ -72,7 +72,7 @@ overflowed.
 
 ## Changes made after the test
 
-The results above come from commit 6325796 (tag `paper-test-2026-12-26`), unchanged. Later code:
+The results above come from commit 6325796, unchanged. Later code:
 
 - uses speed measurements only from the same architecture, and calls others an estimate. Fitted on
   three of Granite's own settings, the median error on its other 12 is 1%, and the worst 6%;
