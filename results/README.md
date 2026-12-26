@@ -17,7 +17,7 @@ llama-server on the same real text: 3072 tokens of context, a 512-token prompt, 
 
 microLLM was 25% and 22% faster than the default. Most of that comes from using more of the GPU's
 memory: once automatic fit is told to leave only 128 MiB, the lead is 3%, which is within run-to-run
-variation, and 9%.
+variation, and 8%.
 
 ## How close is the planner to the best setting?
 
@@ -41,6 +41,8 @@ fastest setting measured, and with a planner that may only use a 16-bit KV cache
 - **Choosing KV precision together with the rest gives a modest and uneven gain.** It ranges from
   11% slower to 22% faster than f16 only. The rows at 0.0721 and 0.1667 look better than they are:
   the f16 file misses those limits by less than the measurement error.
+- The 22% is generous too. It is against f16 with 5 layers in RAM, at 27.2; f16 with 6 layers ran at
+  29.7, and against that the gain is 12%.
 - The f16-only column was added after the results were seen.
 
 ## Quality loss
@@ -64,6 +66,14 @@ An 8-bit KV cache cost almost nothing here. The weight file matters much more.
 | OLMoE Q4_K_M | 16% | 38% | |
 | OLMoE Q3_K_M | 18% | 49% | |
 | Granite, using OLMoE's constants | 68% | 80% | -129 to -90 MiB |
+
+**The speed model favours a compressed KV cache too much.** On OLMoE, outside the runs used for fitting,
+the median error was 3% with an f16 cache and 18% with q8_0 or q4_0, where all 28 predictions were
+too fast. This is not fixed yet.
+
+**One run probably overflowed unnoticed.** Q8_0 with a q4_0 cache and 8 layers in RAM peaked below
+the size of llama.cpp's own buffers, unlike every other OLMoE run, so part of it was probably in
+shared memory. The planner had rejected that setting.
 
 **Granite shows two failures.** Speed constants measured on one architecture do not carry over to
 another. And the formula left out Granite's recurrent state, so memory was underestimated; only the
