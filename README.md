@@ -27,14 +27,15 @@ You need Python 3.10 or newer and a llama.cpp build.
    On Windows with an NVIDIA card, unpack the `win-cuda` zip and the matching `cudart` zip into
    the same folder. GTX 10 series and Quadro P series cards need the CUDA 12 build.
 2. Add that folder to `PATH`, or set `MICROLLM_LLAMA_DIR` to it.
-3. Install microLLM from a clone of this repository:
+3. Install microLLM:
 
 ```
-pip install .
+pip install git+https://github.com/Anandharajan/microLLM
 microllm doctor
 ```
 
-It has no Python dependencies.
+It has no Python dependencies. The package is not on PyPI; `pip install microllm` gets you a different
+project.
 
 ## Use
 
@@ -89,6 +90,8 @@ where it does not fit, and the choice of file and KV precision matters as much a
 
 ## Reproduce the measurements
 
+These scripts are in the repository, not in the installed package, so clone it first.
+
 ```
 python experiments/sweep.py results/my-machine Q8_0.gguf Q4_K_M.gguf Q3_K_M.gguf
 python experiments/quality.py results/my-machine text.txt Q8_0.gguf Q8_0.gguf Q4_K_M.gguf Q3_K_M.gguf
@@ -97,6 +100,11 @@ python experiments/report.py results/my-machine
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to share results from your GPU.
+
+## Paper
+
+A [draft paper](paper/microllm-paper-draft.pdf) describes the method and the test. It is unfinished and
+has not been peer reviewed. Please do not cite it yet.
 
 ## Develop
 
