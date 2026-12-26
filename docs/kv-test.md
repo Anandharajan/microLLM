@@ -89,6 +89,23 @@ only checks for mains power and did not notice.
 - The Windows power mode changed at 17:38. It stays as it is until the last repeat is done.
 - Quality runs do not depend on speed and are kept.
 
+### Second deviation, 26 December 2026, 14:20 UTC, during the runs
+
+At 19:38 IST, in the sixth of 18 runs of the Qwen3-4B sweep at 32,768, the GPU clock fell from 1,518
+to mostly 139 MHz. The driver reported a software power cap. The battery was full and not draining,
+and the GPU was at 50 to 62 C. The cause is unknown; the power supply is suspected. Clocks were
+normal in the first five runs. From here on the clock log decides, never the measured speed:
+
+- **Stop.** A timed run is stopped, unrecorded, when the GPU clock is below 1,000 MHz with the power
+  cap active in two log samples in a row, 30 seconds apart. This includes the sixth run.
+- **Resume.** The same command continues after the clock has held 1,400 MHz or more without a power
+  cap for 3 minutes under a load that is not part of the results, with the battery not falling, the
+  power mode unchanged and 4,004 MiB of GPU memory free. Runs recorded before the stop are kept.
+- **Recorded runs.** If the stop condition was met during a run that was already recorded, that run is
+  removed and measured again, whatever its speed. The file from before the removal is published too.
+- After three stops during the same run, the sweep is reported as incomplete.
+- The full repeats of the 4,096 and 16,384 sweeps stay as decided, because those had no clock log.
+
 ## Predictions
 
 Speed gain of the best compressed setting over the best f16 setting, from the speed model with
