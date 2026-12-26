@@ -1,6 +1,6 @@
 # Method
 
-This describes the current code. The paper's test used commit 6325796; the two later
+This describes the current code. The first test used commit 6325796; the two later
 changes are listed in [results](../results/README.md). The code is `src/microllm/planner.py`.
 
 ## Choices
@@ -77,7 +77,7 @@ There are two modes.
 
 - **With `--max-loss`:** quality loss is the mean KL divergence from a reference file, measured by
   `llama-perplexity` for each pair *(w, k)*. The fastest setting within the limit wins. Pairs
-  without a measurement are excluded. This is the mode for the paper's experiments.
+  without a measurement are excluded. This is the mode for the experiments.
 - **Default:** no quality loss is known for most files, so pairs are ranked by a fixed order: model
   tier from the catalog, then bits per weight, then KV precision. The best-ranked pair that reaches
   the minimum speed wins. If none does, the fastest setting wins.

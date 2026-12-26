@@ -102,11 +102,6 @@ python experiments/report.py results/my-machine
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to share results from your GPU.
 
-## Paper
-
-A [draft paper](paper/microllm-paper-draft.pdf) describes the method and the test. It is unfinished and
-has not been peer reviewed. Please do not cite it yet.
-
 ## Develop
 
 ```
