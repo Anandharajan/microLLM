@@ -2,7 +2,8 @@
 
     python experiments/evaluate.py results/laptop-olmoe
 
-Speed constants are fitted on a few calibration runs of one weight file only. Every other
+Speed constants are fitted on a few runs of the first weight file only, or of another sweep
+with --calibrate-from. Runs that spilled are never used for fitting. Every other
 setting is then predicted blind. For each quality limit the script compares four choices:
 
   oracle      the fastest setting that ran, found by looking at all measurements
@@ -16,8 +17,10 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from statistics import median
 
 from microllm.gguf import ModelInfo
+from microllm.hardware import gpu_bandwidth_gbps
 from microllm.planner import (
     DRIVER_MIB,
     MIB,
@@ -55,26 +58,47 @@ def borderline(r: dict) -> bool:
     return bool(free and not r.get("spilled") and used + DRIVER_MIB > free)
 
 
-def evaluate(rows: list[dict], loss: dict, vram_mib: int, prior: Speed, calib: int) -> dict:
+def calibration_rows(rows: list[dict], file: str, count: int) -> list[dict]:
+    """Evenly spaced placements of one file with a 16-bit KV cache, among those that fitted."""
+    line = [r for r in rows if r["m"].name == file and r["c"].kv_type == "f16"]
+    line = sorted((r for r in line if r["tps"] and not r.get("spilled")),
+                  key=lambda r: (r["c"].cpu_moe_layers, -r["c"].gpu_layers))  # fmt: skip
+    step = max(1, (len(line) - 1) // max(1, count - 1))
+    return line[::-step][:count]
+
+
+def spread(errors: list[float]) -> dict | None:
+    errors = sorted(errors)
+    return errors and {"n": len(errors), "median": median(errors), "worst": errors[-1]} or None
+
+
+def evaluate(
+    rows: list[dict],
+    loss: dict,
+    vram_mib: int,
+    prior: Speed,
+    calib: int,
+    calibration: list[dict] | None = None,  # rows of another sweep on the same machine
+    margin_mib: int = Limits.margin_mib,  # the same safety margin users get
+) -> dict:
     ran = [r for r in rows if r["tps"]]
-    by_file: dict[str, list[dict]] = {}
-    for r in ran:
-        if r["c"].kv_type == "f16":
-            by_file.setdefault(r["m"].name, []).append(r)
-    name = max(by_file, key=lambda k: len(by_file[k]))
-    line = sorted(by_file[name], key=lambda r: r["c"].cpu_moe_layers)
-    step = max(1, (len(line) - 1) // max(1, calib - 1))
-    used = line[::-step][:calib]
+    name = rows[0]["m"].name  # the first file measured is the calibration file
+    if calibration:
+        used = calibration_rows(calibration, calibration[0]["m"].name, calib)
+    else:
+        used = calibration_rows(rows, name, calib)
     speed = calibrate([(r["m"], r["c"], r["tps"], r["depth"]) for r in used], prior)
-    budget = (vram_mib - Limits.margin_mib) * MIB  # the same safety margin users get
+    budget = (vram_mib - margin_mib) * MIB
     for r in rows:
         r["pred"] = predict_speed(r["m"], r["c"], speed, r["depth"])
         r["too_big"] = bool(r.get("spilled")) or r["error"] == "out of memory"
         r["fits"] = estimate_memory(r["m"], r["c"]).vram <= budget
-    blind = [r for r in ran if r not in used]
-    errors = sorted(abs(r["pred"] / r["tps"] - 1) for r in blind)
+    # The speed model does not describe spilled runs, so they count as fit errors, not speed errors.
+    blind = [r for r in ran if r not in used and not r["too_big"]]
+    errors = {n: spread([abs(r["pred"] / r["tps"] - 1) for r in blind if r["m"].name == n])
+              for n in dict.fromkeys(r["m"].name for r in rows)}  # fmt: skip
     memory = [estimate_memory(r["m"], r["c"]).vram / MIB - r["vram_used_mib"] for r in ran
-              if r.get("vram_used_mib") and not r.get("spilled")]  # fmt: skip
+              if r.get("vram_used_mib") and not r["too_big"]]  # fmt: skip
 
     def pick(allowed: list[dict]) -> dict | None:
         fits = [r for r in allowed if r["fits"]]
@@ -84,15 +108,14 @@ def evaluate(rows: list[dict], loss: dict, vram_mib: int, prior: Speed, calib: i
         if r is None:
             return None
         return {"file": r["m"].name, "kv": r["c"].kv_type, "cpu_moe": r["c"].cpu_moe_layers,
-                "gpu_layers": r["c"].gpu_layers, "tps": r["tps"], "error": r["error"],
-                "spilled": bool(r.get("spilled"))}  # fmt: skip
+                "gpu_layers": r["c"].gpu_layers, "tps": r["tps"], "predicted": r["pred"],
+                "error": r["error"], "spilled": bool(r.get("spilled"))}  # fmt: skip
 
     out = {
         "calibrated_on": [show(r) for r in used],
         "speed": vars(speed),
-        "blind_settings": len(blind),
-        "median_speed_error": errors[len(errors) // 2] if errors else None,
-        "worst_speed_error": errors[-1] if errors else None,
+        "margin_mib": margin_mib,
+        "blind_speed_error": errors,
         "memory_error_mib": {"min": min(memory), "max": max(memory)} if memory else None,
         "wrongly_judged_to_fit": sum(r["fits"] and r["too_big"] for r in rows),
         "wrongly_judged_not_to_fit": sum(not r["fits"] and not r["too_big"] for r in rows),
@@ -118,14 +141,20 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("folder", type=Path)
     p.add_argument("--calibration-runs", type=int, default=3)
+    p.add_argument("--calibrate-from", type=Path, help="folder of another sweep on this machine")
     p.add_argument("--vram", type=int, help="MiB; default: free memory recorded before the sweep")
     a = p.parse_args()
     machine = json.loads((a.folder / "machine.json").read_text("utf-8"))
     vram = a.vram or machine["gpu"]["free_mib"]
-    from microllm.hardware import gpu_bandwidth_gbps
 
     prior = Speed.from_bandwidth(gpu_bandwidth_gbps(machine["gpu"]["name"]), machine["ram_gbps"])
-    result = evaluate(*load(a.folder), vram, prior, a.calibration_runs)
+    other = load(a.calibrate_from)[0] if a.calibrate_from else None
+    rows, loss = load(a.folder)
+    result = evaluate(rows, loss, vram, prior, a.calibration_runs, other)
+    # How much the choices depend on the safety margin. The first result is the reported one.
+    result["with_100_mib_margin"] = evaluate(
+        rows, loss, vram, prior, a.calibration_runs, other, margin_mib=100
+    )["limits"]
     text = json.dumps(result, indent=2)
     (a.folder / "evaluation.json").write_text(text, "utf-8")
     print(text)

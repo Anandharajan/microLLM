@@ -4,19 +4,21 @@ This describes what version 0.1.0 does. The code is `src/microllm/planner.py`.
 
 ## Choices
 
-A setting is a tuple *(w, k, g, n, u)*:
+A setting is a tuple *(w, k, g, n)*:
 
 - *w*: the weight file (model and quantisation)
 - *k*: KV cache precision, `f16`, `q8_0` or `q4_0`, the same for keys and values
 - *g*: `-ngl`, layers on the GPU, counted from the last layer; the output layer counts as one
 - *n*: `-ncmoe`, layers whose experts stay in RAM, counted from the first layer
-- *u*: micro-batch, 512, 256 or 128
+
+The micro-batch *u* is always 512. Smaller values save little memory, and on the test machine 128
+cut prompt speed from 377 to 226 tokens per second.
 
 The context length *C* is fixed by the user, and never reduced by the planner.
 
 For a mixture-of-experts model the candidates are all *n* with every layer on the GPU, then all
 *g* with every expert in RAM. For a dense model they are all *g*. This gives at most
-3 x 3 x (2L + 2) settings per file, so the search is exhaustive over this set. Settings that split
+3 x (2L + 2) settings per file, so the search is exhaustive over this set. Settings that split
 both *g* and *n* are not tried.
 
 ## Memory
@@ -40,7 +42,8 @@ compute term reproduces the buffers llama.cpp logs for two dense models that are
 The terms for layers in RAM and the driver are cautious allowances. On a Quadro P1000, eight
 settings of Qwen2.5-Coder 7B came out 46 to 101 MiB above the measured peak when the logged weight
 size was used. The compute terms were derived from the same dense models, so this is a fit, not an
-independent test. The mixture-of-experts sweep is the independent test.
+independent test. In the first independent test, 12 settings of OLMoE-1B-7B, the full estimate was 99 to 105 MiB
+above the measured peak.
 
 A setting is allowed when VRAM is at most the free memory minus a 200 MiB margin. RAM use is the
 rest of the weights and KV plus 256 MiB, checked against free RAM minus a 1 GiB reserve.
@@ -86,8 +89,7 @@ If loading fails for lack of GPU memory, two layers are moved to the CPU and loa
 ## Evaluation
 
 `experiments/sweep.py` measures a full grid. `experiments/evaluate.py` fits the constants on three
-placements of one file at `f16`, predicts all other settings without looking at them, and compares
+placements of the first file at `f16`, leaving out any that spilled, predicts all other settings without looking at them, and compares
 the planner's choice with the best measured setting and with choosing the weights or the placement
 separately. Settings that run out of memory or spill
-into shared memory stay in the data and are marked. Micro-batch size is fixed at 512 in the sweep; with
-`--max-loss` the planner can shrink it to fit another layer, which can slow down prompts.
+into shared memory stay in the data and are marked.

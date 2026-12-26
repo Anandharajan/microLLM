@@ -1,0 +1,109 @@
+$ microllm plan C:\microllm-bench\models\OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf -c 2048
+Best plan
+OLMoE-1B-7B-0125-Instruct-Q4_K_M  (4.9 bits per weight)
+  placement  16 of 16 layers on the GPU, experts of 3 layers in RAM
+  context    2048 tokens, KV cache f16
+  GPU memory 3.71 GiB = weights 3.17 GiB + KV 0.25 GiB + buffers 0.29 GiB
+  RAM        1.00 GiB
+  speed      about 38.6 tokens/s (estimate, not yet calibrated)
+  quality    loss not measured
+
+Alternative 1
+OLMoE-1B-7B-0125-Instruct-Q4_K_M  (4.9 bits per weight)
+  placement  16 of 16 layers on the GPU, experts of 3 layers in RAM
+  context    2048 tokens, KV cache q8_0
+  GPU memory 3.67 GiB = weights 3.17 GiB + KV 0.13 GiB + buffers 0.36 GiB
+  RAM        1.00 GiB
+  speed      about 40.7 tokens/s (estimate, not yet calibrated)
+  quality    loss not measured
+
+llama-server -m C:\microllm-bench\models\OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf -c 2048 -ngl 17 -ctk f16 -ctv f16 -ub 256 -b 512 -fa on -ncmoe 3 -t 6
+[exit 0, 3 s]
+$ microllm run C:\microllm-bench\models\OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf -c 2048 -p Why is the sky blue?
+OLMoE-1B-7B-0125-Instruct-Q4_K_M  (4.9 bits per weight)
+  placement  16 of 16 layers on the GPU, experts of 3 layers in RAM
+  context    2048 tokens, KV cache f16
+  GPU memory 3.71 GiB = weights 3.17 GiB + KV 0.25 GiB + buffers 0.29 GiB
+  RAM        1.00 GiB
+  speed      about 38.2 tokens/s (estimate, not yet calibrated)
+  quality    loss not measured
+Starting llama.cpp. The first run also downloads the model.
+
+The sky appears blue to us during the day due to a phenomenon called Rayleigh scattering, which is a process named after the English physicist Lord Rayleigh. When sunlight enters the Earth's atmosphere, it interacts with the air molecules, dust, and water droplets. The short wavelengths of light, particularly those in the blue and violet end of the visible spectrum, are scattered more than other wavelengths because they travel as shorter, smaller waves.
+
+The blue light is scattered in all directions, which is why we see a blue sky most of the time. The blue light is scattered in all directions, so the sunlight reaching any particular location on the ground is deficient in blue wavelengths. This is why the sky appears blue from the ground level; our eyes are more sensitive to blue light, and we perceive the blue light from the scattered rays even when the Sun itself is not directly overhead.
+
+It's worth noting that the sky actually appears reddish or orange near the horizon, especially during sunrise and sunset. This is because the light from the Sun passes through a thicker layer of Earth's atmosphere, which scatters the shorter blue wavelengths away and allows the longer wavelengths, such as red, orange, and yellow, to reach our eyes.
+
+At sunrise and sunset, the Sun is close to the horizon, so its light must travel through a greater thickness of Earth's atmosphere, leading to more scattering of the shorter blue wavelengths and therefore a stronger appearance of the longer wavelengths, hence the reddish or orange colors.
+
+So, the blue color of the sky at midday is due to the scattering of blue light by the atmosphere, which makes the sky look blue from the perspective of someone standing on the ground.
+
+[39.1 tokens/s measured, prompt 63 tokens/s, 3846 of 4096 MiB GPU memory in use]
+[exit 0, 20 s]
+$ microllm bench C:\microllm-bench\models\OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf -c 2048
+GPU layers 17, CPU expert layers 3: predicted 42.9, measured 41.0 tokens/s
+GPU layers 17, CPU expert layers 9: predicted 32.6, measured 29.8 tokens/s
+GPU layers 17, CPU expert layers 16: predicted 25.3, measured 20.6 tokens/s
+Saved. Later plans on this GPU will use these measurements.
+[exit 0, 55 s]
+$ microllm plan olmoe-7b -c 2048
+Best plan
+OLMoE-1B-7B-0125-Instruct-Q8_0  (8.5 bits per weight)
+  placement  16 of 16 layers on the GPU, experts of 9 layers in RAM
+  context    2048 tokens, KV cache f16
+  GPU memory 3.70 GiB = weights 3.16 GiB + KV 0.25 GiB + buffers 0.29 GiB
+  RAM        3.94 GiB
+  speed      about 16.7 tokens/s (calibrated on this machine)
+  quality    loss not measured
+
+Alternative 1
+OLMoE-1B-7B-0125-Instruct-Q8_0  (8.5 bits per weight)
+  placement  16 of 16 layers on the GPU, experts of 9 layers in RAM
+  context    2048 tokens, KV cache q8_0
+  GPU memory 3.69 GiB = weights 3.16 GiB + KV 0.13 GiB + buffers 0.39 GiB
+  RAM        3.94 GiB
+  speed      about 17.1 tokens/s (calibrated on this machine)
+  quality    loss not measured
+
+Alternative 2
+OLMoE-1B-7B-0125-Instruct-Q6_K  (6.6 bits per weight)
+  placement  16 of 16 layers on the GPU, experts of 7 layers in RAM
+  context    2048 tokens, KV cache f16
+  GPU memory 3.67 GiB = weights 3.06 GiB + KV 0.25 GiB + buffers 0.36 GiB
+  RAM        2.48 GiB
+  speed      about 23.3 tokens/s (calibrated on this machine)
+  quality    loss not measured
+
+llama-server -hf allenai/OLMoE-1B-7B-0125-Instruct-GGUF -hff OLMoE-1B-7B-0125-Instruct-Q8_0.gguf -c 2048 -ngl 17 -ctk f16 -ctv f16 -ub 128 -b 512 -fa on -ncmoe 9 -t 6
+[exit 0, 12 s]
+$ microllm plan
+Best plan
+Qwen3.6-35B-A3B-UD-IQ4_XS  (4.1 bits per weight)
+  placement  40 of 40 layers on the GPU, experts of 38 layers in RAM
+  context    4096 tokens, KV cache f16
+  GPU memory 3.47 GiB = weights 2.72 GiB + KV 0.31 GiB + buffers 0.44 GiB
+  RAM        14.04 GiB
+  speed      about 12.1 tokens/s (calibrated on this machine)
+  quality    loss not measured
+
+Alternative 1
+Qwen3.6-35B-A3B-UD-IQ4_XS  (4.1 bits per weight)
+  placement  40 of 40 layers on the GPU, experts of 37 layers in RAM
+  context    4096 tokens, KV cache q8_0
+  GPU memory 3.67 GiB = weights 3.06 GiB + KV 0.17 GiB + buffers 0.44 GiB
+  RAM        13.69 GiB
+  speed      about 12.4 tokens/s (calibrated on this machine)
+  quality    loss not measured
+
+Alternative 2
+Qwen3.6-35B-A3B-UD-Q3_K_S  (3.5 bits per weight)
+  placement  40 of 40 layers on the GPU, experts of 37 layers in RAM
+  context    4096 tokens, KV cache f16
+  GPU memory 3.51 GiB = weights 2.82 GiB + KV 0.31 GiB + buffers 0.37 GiB
+  RAM        11.72 GiB
+  speed      about 13.0 tokens/s (calibrated on this machine)
+  quality    loss not measured
+
+llama-server -hf unsloth/Qwen3.6-35B-A3B-GGUF -hff Qwen3.6-35B-A3B-UD-IQ4_XS.gguf -c 4096 -ngl 41 -ctk f16 -ctv f16 -ub 512 -b 512 -fa on -ncmoe 38 -t 6
+[exit 0, 21 s]

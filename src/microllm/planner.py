@@ -219,9 +219,8 @@ def candidates(m: ModelInfo, ctx: int, limits: Limits, threads: int) -> Iterable
     else:
         places = [(g, 0) for g in range(full, -1, -1)]
     for kv in kinds:
-        for ubatch in (512, 256, 128):
-            for g, n in places:
-                yield Config(m.name, m.source, ctx, g, n if g else 0, kv, ubatch, threads)
+        for g, n in places:
+            yield Config(m.name, m.source, ctx, g, n if g else 0, kv, threads=threads)
 
 
 def search(
@@ -256,7 +255,7 @@ def search(
             plans.append(Plan(c, mem, tps, loss, m.quality_rank))
 
     def fastest(p: Plan) -> tuple:
-        return (p.tokens_per_s, p.config.ubatch, -p.memory.vram)
+        return (p.tokens_per_s, -p.memory.vram)
 
     if limits.max_loss is not None:
         return sorted(plans, key=fastest, reverse=True)
@@ -266,7 +265,7 @@ def search(
         kv = -KV_ORDER.index(p.config.kv_type)
         if not fast_enough:
             return (0, p.tokens_per_s, 0, 0, 0)
-        return (1, p.quality_rank, kv, p.tokens_per_s, p.config.ubatch)
+        return (1, p.quality_rank, kv, p.tokens_per_s)
 
     return sorted(plans, key=best_quality, reverse=True)
 

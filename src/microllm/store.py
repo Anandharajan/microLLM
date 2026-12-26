@@ -33,7 +33,7 @@ def quality_table() -> dict[tuple[str, str], float]:
 
 def load_hf(repo: str, file: str, tier: int = 0) -> ModelInfo:
     key = hashlib.sha256(f"{repo}/{file}".encode()).hexdigest()[:24]
-    cache = home() / "headers" / f"v1-{key}.json"
+    cache = home() / "headers" / f"v2-{key}.json"
     if cache.exists():
         try:
             return ModelInfo(**{**json.loads(cache.read_text("utf-8")), "tier": tier})
@@ -44,6 +44,25 @@ def load_hf(repo: str, file: str, tier: int = 0) -> ModelInfo:
     cache.parent.mkdir(exist_ok=True)
     cache.write_text(json.dumps(asdict(info)), "utf-8")
     return info
+
+
+def _seen_path() -> Path:
+    return home() / "downloaded.json"
+
+
+def is_downloaded(source: str) -> bool:
+    """Whether microLLM has run this Hugging Face file before, or it is a local file."""
+    if not source.startswith("hf:"):
+        return True
+    p = _seen_path()
+    return p.exists() and source in json.loads(p.read_text("utf-8"))
+
+
+def mark_downloaded(source: str) -> None:
+    if not is_downloaded(source):
+        p = _seen_path()
+        seen = json.loads(p.read_text("utf-8")) if p.exists() else []
+        p.write_text(json.dumps([*seen, source]), "utf-8")
 
 
 def resolve(name: str, max_gb: float | None = None) -> list[ModelInfo]:

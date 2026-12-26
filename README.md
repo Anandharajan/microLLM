@@ -7,8 +7,8 @@ KV cache precision and GPU/CPU split fit together. It then runs the model with a
 [llama.cpp](https://github.com/ggml-org/llama.cpp) and shows the speed and memory you really got.
 
 > **Early version.** The memory and speed numbers in a plan are estimates until you run
-> `microllm bench` on your own machine. The first test machine is a laptop with a 4 GB
-> Quadro P1000. Results will be added to `results/` as they are measured.
+> `microllm bench` on your own machine. Only one GPU has been tested so far, a laptop's 4 GB
+> Quadro P1000. See [results](results/README.md).
 
 ## Install
 
@@ -48,6 +48,7 @@ Useful options:
 | `--min-kv` | Lowest KV cache precision to consider: `f16`, `q8_0` (default) or `q4_0`. |
 | `--max-loss` | Take the fastest plan whose *measured* quality loss is within this limit. |
 | `--vram`, `--ram` | Use less memory than is free. |
+| `--yes` | Let `run` and `bench` download a model without asking. |
 | `--json` | Machine-readable output for `plan`, `bench` and `doctor`. |
 
 If the model still runs out of GPU memory while loading, or a Windows driver spills it into slow

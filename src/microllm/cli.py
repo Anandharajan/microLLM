@@ -68,8 +68,11 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--serve", action="store_true", help="keep an OpenAI-compatible server running")
     r.add_argument("--port", type=int, default=8080)
 
+    r.add_argument("-y", "--yes", action="store_true", help="download without asking")
+
     b = sub.add_parser("bench", help="measure this machine and improve later speed predictions")
     common(b)
+    b.add_argument("-y", "--yes", action="store_true", help="download without asking")
     b.add_argument("--repeats", type=int, default=3)
     b.add_argument("--json", action="store_true")
     return p
@@ -139,9 +142,40 @@ def describe(p: Plan, m: ModelInfo, speed: Speed) -> str:
         f"  GPU memory {_gb(mem.vram)} = weights {_gb(mem.weights)} + KV {_gb(mem.kv)}"
         f" + buffers {_gb(mem.compute + mem.driver)}\n"
         f"  RAM        {_gb(mem.ram)}\n"
-        f"  speed      about {p.tokens_per_s:.1f} tokens/s ({kind})\n"
+        f"  file       {m.file_bytes / 1e9:.1f} GB"
+        f"{'' if store.is_downloaded(m.source) else ' to download'}\n"
+        f"  speed      about {p.tokens_per_s:.1f} tokens/s when answering ({kind})\n"
         f"  quality    loss {loss}"
     )
+
+
+def why(p: Plan, a: argparse.Namespace) -> str:
+    """One sentence on the rule that picked this plan, so that a surprise can be corrected."""
+    if a.max_loss is not None:
+        return f"Chosen as the fastest plan with a measured loss of at most {a.max_loss:g}."
+    if p.tokens_per_s < a.min_speed:
+        return f"No plan reaches {a.min_speed:g} tokens/s, so this is the fastest one."
+    return (
+        f"Chosen as the best quality that reaches {a.min_speed:g} tokens/s. "
+        "For a faster, smaller file, raise --min-speed."
+    )
+
+
+def may_download(m: ModelInfo, yes: bool) -> bool:
+    """Ask before a large download. Without a terminal, only --yes allows it."""
+    if yes or store.is_downloaded(m.source):
+        return True
+    print(
+        f"{m.name} is a {m.file_bytes / 1e9:.1f} GB download from {m.source[3:].rsplit('/', 1)[0]}"
+        " on Hugging Face, unless llama.cpp already has it."
+    )
+    if not sys.stdin.isatty():
+        print("Add --yes to allow it.", file=sys.stderr)
+        return False
+    try:
+        return input("Continue? [y/N] ").strip().lower() in ("y", "yes")
+    except EOFError:
+        return False
 
 
 def _no_plan(a: argparse.Namespace) -> int:
@@ -199,8 +233,7 @@ def cmd_plan(a: argparse.Namespace) -> int:
     for i, p in enumerate(top):
         print(("Best plan\n" if i == 0 else f"\nAlternative {i}\n")
               + describe(p, models[p.config.model, p.config.source], speed))  # fmt: skip
-    if top[0].tokens_per_s < a.min_speed:
-        print(f"\nNo plan reaches {a.min_speed:g} tokens/s; the fastest is shown first.")
+    print("\n" + why(top[0], a))
     c = top[0].config
     print("\nllama-server " + " ".join(engine.model_args(c.source) + c.args()))
     return 0
@@ -232,17 +265,21 @@ def cmd_run(a: argparse.Namespace) -> int:
     plan: Plan | None = plans[0]
     m = models[plan.config.model, plan.config.source]
     free = machine.gpu.free_mib if machine.gpu else None
+    print(describe(plan, m, speed))
+    print(why(plan, a))
+    if not may_download(m, a.yes):
+        return 1
     while plan:
-        print(describe(plan, m, speed))
-        print("Starting llama.cpp. The first run also downloads the model.\n", flush=True)
+        print("Starting llama.cpp.\n", flush=True)
         try:
             with engine.Server(plan.config, port=a.port, free_mib=free) as server:
+                store.mark_downloaded(m.source)
                 _session(server, a)
             return 0
         except engine.OutOfMemory:
             plan = back_off(m, plan, speed)
             if plan:
-                print("That did not fit in GPU memory. Moving two layers off and trying again.\n")
+                print("That did not fit in GPU memory. Moving two layers off and trying again.")
     print("The model did not fit even without the GPU.", file=sys.stderr)
     return 1
 
@@ -289,6 +326,8 @@ def cmd_bench(a: argparse.Namespace) -> int:
     if not plans:
         return _no_plan(a)
     m = models[plans[0].config.model, plans[0].config.source]
+    if not may_download(m, a.yes):
+        return 1
     gpu = machine.gpu.name if machine.gpu else "none"
     samples, report = [], []
     for c in neighbours(plans[0].config, m):
@@ -299,6 +338,9 @@ def cmd_bench(a: argparse.Namespace) -> int:
         except engine.OutOfMemory:
             row["error"] = "out of memory"
         gen = [r for r in row["raw"] if r["n_gen"] and not r["n_prompt"]]
+        used = gen[0].get("gpu_buffers_mib") if gen else None
+        if used and machine.gpu and used > machine.gpu.free_mib:
+            row["error"], gen = "did not fit in GPU memory", []  # too slow to calibrate on
         if gen:
             row["measured_tps"] = gen[0]["avg_ts"]
             samples.append({"gpu": gpu, "model": asdict(m), "config": asdict(c),
@@ -308,6 +350,7 @@ def cmd_bench(a: argparse.Namespace) -> int:
         say(f"GPU layers {c.gpu_layers}, CPU expert layers {c.cpu_moe_layers}: "
             f"predicted {predicted:.1f}, measured {got} tokens/s")  # fmt: skip
     if samples:
+        store.mark_downloaded(m.source)
         store.add_samples(samples)
         say("Saved. Later plans on this GPU will use these measurements.")
     if a.json:

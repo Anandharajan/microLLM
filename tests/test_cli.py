@@ -113,3 +113,30 @@ def test_catalog_is_consistent():
     for m in store.catalog().values():
         assert m["repo"].count("/") == 1 and m["files"] and m["tier"] > 0
         assert all(f.endswith(".gguf") and gb > 0 for f, gb in m["files"].items())
+
+
+def test_a_download_needs_permission(moe, monkeypatch, capsys):
+    from microllm.gguf import load_local
+
+    m = load_local(moe)
+    assert cli.may_download(m, yes=False)  # local files need none
+    m.source = "hf:owner/repo/moe.gguf"
+    monkeypatch.setattr(cli.sys, "stdin", type("S", (), {"isatty": lambda self: False})())
+    assert not cli.may_download(m, yes=False)
+    assert "GB download from owner/repo" in capsys.readouterr().out
+    assert cli.may_download(m, yes=True)
+    store.mark_downloaded(m.source)
+    assert cli.may_download(m, yes=False)
+
+
+def test_bench_does_not_calibrate_on_spilled_runs(moe, monkeypatch, capsys):
+    row = {"n_prompt": 0, "n_gen": 64, "avg_ts": 5.0, "gpu_buffers_mib": 4500}
+    monkeypatch.setattr(engine, "find", lambda tool: tool)
+    monkeypatch.setattr(engine, "bench", lambda *a: [dict(row)])
+    assert cli.main(["bench", moe, "-c", "1024"]) == 1
+    assert store.load_samples() == []
+
+
+def test_plan_explains_its_choice(moe, capsys):
+    cli.main(["plan", moe, "-c", "1024"])
+    assert "best quality that reaches 5 tokens/s" in capsys.readouterr().out
