@@ -35,3 +35,10 @@ def test_planner_matches_the_oracle_when_the_model_is_exact():
     assert len(out["limits"]) == 4
     for limit in out["limits"]:
         assert limit["planner"]["tps"] == pytest.approx(limit["oracle"]["tps"])
+
+
+def test_borderline_rows_are_listed():
+    row = {"raw": [{"gpu_buffers_mib": 3900}], "vram_free_mib": 4000, "spilled": False}
+    assert evaluate.borderline(row)
+    assert not evaluate.borderline({**row, "vram_free_mib": 4100})
+    assert not evaluate.borderline({**row, "spilled": True})

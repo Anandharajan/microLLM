@@ -18,7 +18,16 @@ import json
 from pathlib import Path
 
 from microllm.gguf import ModelInfo
-from microllm.planner import MIB, Config, Limits, Speed, calibrate, estimate_memory, predict_speed
+from microllm.planner import (
+    DRIVER_MIB,
+    MIB,
+    Config,
+    Limits,
+    Speed,
+    calibrate,
+    estimate_memory,
+    predict_speed,
+)
 
 
 def load(folder: Path) -> tuple[list[dict], dict]:
@@ -35,6 +44,13 @@ def load(folder: Path) -> tuple[list[dict], dict]:
         for q in map(json.loads, path.open(encoding="utf-8")):
             loss[q["file"], q["kv"]] = q["kld"]
     return rows, loss
+
+
+def borderline(r: dict) -> bool:
+    """Not marked as spilled, but within the driver's own memory use of the free memory."""
+    used = (r["raw"][0].get("gpu_buffers_mib") if r["raw"] else None) or 0
+    free = r.get("vram_free_mib") or 0
+    return bool(free and not r.get("spilled") and used + DRIVER_MIB > free)
 
 
 def evaluate(rows: list[dict], loss: dict, vram_mib: int, prior: Speed, calib: int) -> dict:
@@ -78,6 +94,7 @@ def evaluate(rows: list[dict], loss: dict, vram_mib: int, prior: Speed, calib: i
         "memory_error_mib": {"min": min(memory), "max": max(memory)} if memory else None,
         "wrongly_judged_to_fit": sum(r["fits"] and r["too_big"] for r in rows),
         "wrongly_judged_not_to_fit": sum(not r["fits"] and not r["too_big"] for r in rows),
+        "borderline_spill": [show(r) for r in rows if borderline(r)],
         "limits": [],
     }
     for limit in sorted(set(loss.values())) or [None]:
