@@ -68,11 +68,14 @@ def main() -> None:
 
     a.out.mkdir(parents=True, exist_ok=True)
     log = a.out / "sweep.jsonl"
-    done = set()
-    if log.exists():
-        done = {
-            json.dumps(json.loads(x)["config"], sort_keys=True) for x in log.open(encoding="utf-8")
-        }
+    engine.find("llama-bench")  # stop here if llama.cpp is missing
+    old = [json.loads(x) for x in log.open(encoding="utf-8")] if log.exists() else []
+    # Running out of memory is a result; any other error is tried again.
+    done = {
+        json.dumps(r["config"], sort_keys=True)
+        for r in old
+        if r["raw"] or r["error"] == "out of memory"
+    }
     machine = hardware.detect()
     (a.out / "machine.json").write_text(json.dumps(machine.as_dict(), indent=2), "utf-8")
     ctx = a.depth + a.prompt + a.gen

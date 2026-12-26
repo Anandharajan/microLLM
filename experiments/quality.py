@@ -66,8 +66,14 @@ def main() -> None:
         for kv in a.kv.split(","):
             if (name, kv) in done:
                 continue
-            found = MEAN.search(run(model, kv, "--kl-divergence"))
-            if not found:
+            # llama-perplexity sometimes exits before its last lines are written, so try again.
+            for _ in range(3):
+                text = run(model, kv, "--kl-divergence")
+                (a.out / f"{name}-{kv}.log").write_text(text, "utf-8")
+                found = MEAN.search(text)
+                if found:
+                    break
+            else:
                 raise SystemExit("llama-perplexity printed no mean KL divergence")
             save(name, kv, float(found[1]), float(found[2]))
 

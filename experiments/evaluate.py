@@ -34,6 +34,8 @@ def load(folder: Path) -> tuple[list[dict], dict]:
     rows = []
     for line in (folder / "sweep.jsonl").open(encoding="utf-8"):
         r = json.loads(line)
+        if not r["raw"] and r["error"] != "out of memory":
+            continue  # a failure that says nothing about the setting; sweep.py retries it
         r["m"], r["c"] = ModelInfo(**r["model"]), Config(**r["config"])
         gen = [x["avg_ts"] for x in r["raw"] if x["n_gen"]]
         r["tps"] = gen[0] if gen else None

@@ -27,6 +27,7 @@ def test_sweep_resumes_and_marks_spilled_rows(tmp_path, monkeypatch):
     monkeypatch.setattr(hardware, "detect", lambda *a, **k: machine)
     monkeypatch.setattr(hardware, "nvidia_smi", lambda: None)
     monkeypatch.setattr(engine, "bench", bench)
+    monkeypatch.setattr(engine, "find", lambda tool: tool)
     out = tmp_path / "out"
     args = [str(out), str(tmp_path / "m.gguf"), "--kv", "f16,q8_0", "--rest", "0"]
     for placements in ("0,2", "0,2,4"):
