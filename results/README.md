@@ -45,7 +45,8 @@ What this shows so far:
 
 **A correction made after seeing these numbers:** the evaluation first used a spilled run for
 fitting, which made the planner choose a setting at 17.2 tokens per second. Spilled runs are now
-excluded. The planner and evaluation code were then frozen before any other file was measured.
+excluded. The next sweep also measures every placement next to the memory limit, in shuffled order.
+The planner and evaluation code are frozen before any other file is measured.
 
 `p1000-olmoe/other` holds earlier dense-model runs used to derive the memory formula, and the output
 of a first user trial. User folder names were removed from paths in these files.

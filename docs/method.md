@@ -88,8 +88,16 @@ If loading fails for lack of GPU memory, two layers are moved to the CPU and loa
 
 ## Evaluation
 
-`experiments/sweep.py` measures a full grid. `experiments/evaluate.py` fits the constants on three
-placements of the first file at `f16`, leaving out any that spilled, predicts all other settings without looking at them, and compares
-the planner's choice with the best measured setting and with choosing the weights or the placement
-separately. Settings that run out of memory or spill
-into shared memory stay in the data and are marked.
+`experiments/sweep.py` measures, for every file and KV precision, the fullest placement the planner
+allows, one layer more and one less, all experts in RAM, and the midpoint. The order is shuffled
+with a fixed seed. Settings that run out of memory or spill stay in the data and are marked.
+
+`experiments/evaluate.py` fits the speed constants on three `f16` placements of the first file on
+the command line: evenly spaced, starting from all experts in RAM, and never a spilled run. It
+predicts all other settings blind. It then compares the planner's choice with the best measured
+setting, with choosing the best weights first, and with choosing only the placement. All of them
+use the same micro-batch and the same memory margin. For a second model, `--calibrate-from` takes
+the constants from the first model's sweep, so nothing is fitted to the second one.
+
+The first OLMoE Q4_K_M sweep, a grid in steps of four, was used to correct this procedure. Later
+sweeps are the test.

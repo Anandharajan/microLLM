@@ -2,10 +2,11 @@ import json
 import sys
 from pathlib import Path
 
-import pytest
 from helpers import tiny
+from test_planner import cfg, model
 
 from microllm import engine, hardware
+from microllm.planner import MIB, Limits, estimate_memory
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "experiments"))
 import sweep  # noqa: E402
@@ -37,4 +38,13 @@ def test_sweep_resumes_and_marks_spilled_rows(tmp_path, monkeypatch):
     assert len(calls) == len(rows) == 6
     assert sum(r["error"] == "out of memory" for r in rows) == 3
     assert [r["config"]["cpu_moe_layers"] for r in rows if r["spilled"]] == [0]
-    assert pytest.approx(5.0) == rows[2]["raw"][0]["avg_ts"]
+    assert json.loads((out / "design.json").read_text("utf-8"))["calibration_file"] == "m"
+
+
+def test_auto_placements_surround_the_memory_limit():
+    m = model(layers=16)
+    chosen = sweep.around_the_limit(m, 2048, "f16", 3000)
+    budget = (3000 - Limits.margin_mib) * MIB
+    fits = [n for n in range(17) if estimate_memory(m, cfg(m, ncmoe=n, ctx=2048)).vram <= budget]
+    assert {fits[0] - 1, fits[0], fits[0] + 1, 16} <= set(chosen) and len(chosen) == 5
+    assert sweep.around_the_limit(m, 2048, "f16", 100000)[0] == 0

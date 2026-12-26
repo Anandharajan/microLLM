@@ -51,6 +51,11 @@ def load(folder: Path) -> tuple[list[dict], dict]:
     return rows, loss
 
 
+def first_file(folder: Path) -> str | None:
+    path = folder / "design.json"
+    return json.loads(path.read_text("utf-8"))["calibration_file"] if path.exists() else None
+
+
 def borderline(r: dict) -> bool:
     """Not marked as spilled, but within the driver's own memory use of the free memory."""
     used = (r["raw"][0].get("gpu_buffers_mib") if r["raw"] else None) or 0
@@ -78,17 +83,23 @@ def evaluate(
     vram_mib: int,
     prior: Speed,
     calib: int,
+    first: str | None = None,  # the calibration file; default: the first one measured
     calibration: list[dict] | None = None,  # rows of another sweep on the same machine
+    placement_file: str | None = None,  # fixed file of the placement-only choice
     margin_mib: int = Limits.margin_mib,  # the same safety margin users get
 ) -> dict:
     ran = [r for r in rows if r["tps"]]
-    name = rows[0]["m"].name  # the first file measured is the calibration file
+    name = first or rows[0]["m"].name
     if calibration:
-        used = calibration_rows(calibration, calibration[0]["m"].name, calib)
+        used = calibration_rows(calibration, name, calib)
     else:
         used = calibration_rows(rows, name, calib)
+    names = list(dict.fromkeys(r["m"].name for r in rows))
+    base = name if name in names else placement_file or names[0]
     speed = calibrate([(r["m"], r["c"], r["tps"], r["depth"]) for r in used], prior)
     budget = (vram_mib - margin_mib) * MIB
+    for r in used:
+        r["pred"] = predict_speed(r["m"], r["c"], speed, r["depth"])
     for r in rows:
         r["pred"] = predict_speed(r["m"], r["c"], speed, r["depth"])
         r["too_big"] = bool(r.get("spilled")) or r["error"] == "out of memory"
@@ -96,7 +107,7 @@ def evaluate(
     # The speed model does not describe spilled runs, so they count as fit errors, not speed errors.
     blind = [r for r in ran if r not in used and not r["too_big"]]
     errors = {n: spread([abs(r["pred"] / r["tps"] - 1) for r in blind if r["m"].name == n])
-              for n in dict.fromkeys(r["m"].name for r in rows)}  # fmt: skip
+              for n in names}  # fmt: skip
     memory = [estimate_memory(r["m"], r["c"]).vram / MIB - r["vram_used_mib"] for r in ran
               if r.get("vram_used_mib") and not r["too_big"]]  # fmt: skip
 
@@ -131,7 +142,7 @@ def evaluate(
             "oracle": max((r for r in ok if r["tps"]), key=lambda r: r["tps"], default=None),
             "planner": pick(ok),
             "weights 1st": pick([r for r in f16 if r["m"].quality_rank == best]),
-            "placement": pick([r for r in f16 if r["m"].name == name]),
+            "placement": pick([r for r in f16 if r["m"].name == base]),
         }
         out["limits"].append({"max_loss": limit, **{k: show(v) for k, v in choices.items()}})
     return out
@@ -149,11 +160,13 @@ def main() -> None:
 
     prior = Speed.from_bandwidth(gpu_bandwidth_gbps(machine["gpu"]["name"]), machine["ram_gbps"])
     other = load(a.calibrate_from)[0] if a.calibrate_from else None
+    own = first_file(a.folder)
+    first = (first_file(a.calibrate_from) or other[0]["m"].name) if other else own
     rows, loss = load(a.folder)
-    result = evaluate(rows, loss, vram, prior, a.calibration_runs, other)
+    result = evaluate(rows, loss, vram, prior, a.calibration_runs, first, other, own)
     # How much the choices depend on the safety margin. The first result is the reported one.
     result["with_100_mib_margin"] = evaluate(
-        rows, loss, vram, prior, a.calibration_runs, other, margin_mib=100
+        rows, loss, vram, prior, a.calibration_runs, first, other, own, margin_mib=100
     )["limits"]
     text = json.dumps(result, indent=2)
     (a.folder / "evaluation.json").write_text(text, "utf-8")
