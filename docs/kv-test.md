@@ -48,6 +48,15 @@ against the planner with f16 only, and against automatic fit with a 128 MiB marg
 q8_0 cache. The planner is worth using over automatic fit with q8_0 only if it is at least 5%
 faster without overlap at the longest context of two models. This is a separate question from rule 5.
 
+### Amendment, 26 December 2026, before any run
+
+6. Rule 5 can pass on the two dense models alone. The claim holds for expert placement only if
+   Qwen3-30B-A3B itself passes at 32,768 tokens. If only the dense models pass, the claim covers
+   moving whole layers, and the report says that it was not shown for experts.
+7. Results at 32,768 tokens assume that the quality loss is no larger there than at the longest
+   context where it was measured. They are marked as such, next to the result at the longest
+   context where both speed and loss were measured.
+
 ## Predictions
 
 Speed gain of the best compressed setting over the best f16 setting, from the speed model with
