@@ -106,7 +106,7 @@ normal in the first five runs. From here on the clock log decides, never the mea
 - After three stops during the same run, the sweep is reported as incomplete.
 - The full repeats of the 4,096 and 16,384 sweeps stay as decided, because those had no clock log.
 
-### Addition, 26 December 2026, 14:25 UTC, before any run in the new power mode
+### Addition, 26 December 2026, 14:23 UTC, before any run in the new power mode
 
 The Windows power mode was changed at about 14:23 UTC, while the test was stopped, to deal with the
 low GPU clock. Settings are only comparable within one mode, so:
