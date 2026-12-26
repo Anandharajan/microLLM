@@ -61,13 +61,15 @@ Time per generated token is linear in the bytes read on each side:
 ```
 
 An expert tensor counts for `experts used / experts total` of its size. The KV cache counts at half
-of the context length. The constants *a* and *b* start from memory bandwidth: a table of published
+of the context length, and as f16 whatever its precision: in test 1 a compressed cache saved space
+but not time. The constants *a* and *b* start from memory bandwidth: a table of published
 values for the GPU, and a measured copy speed for RAM. They are guesses until calibrated.
 
 `microllm bench` measures up to three placements of the chosen plan with llama-bench. All stored
 measurements for the GPU are then fitted by least squares on relative error, with a weak pull to the
-starting values and no negative constants. Measurements of the same architecture are used
-alone when there are any, because constants did not carry over from OLMoE to Granite. This model does not cover prompt processing speed.
+starting values and no negative constants. Measurements of the same architecture are used alone when
+there are any, because constants did not carry over from OLMoE to Granite. This model does not cover
+prompt processing speed.
 
 ## Quality and the final choice
 

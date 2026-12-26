@@ -21,7 +21,7 @@ from pathlib import Path
 
 from microllm import engine, hardware
 from microllm.gguf import ModelInfo, load_local
-from microllm.planner import MIB, Config, Limits, estimate_memory
+from microllm.planner import MIB, Config, Limits, candidates, estimate_memory
 
 
 class PeakVram(threading.Thread):
@@ -69,6 +69,30 @@ def around_the_limit(m: ModelInfo, ctx: int, kv: str, free_mib: int) -> list[int
     return sorted(near | {(limit + last) // 2, last})
 
 
+def next_to_the_limit(m: ModelInfo, ctx: int, kv: str, free_mib: int, near: int) -> list[tuple]:
+    """The fullest placement the planner allows and its neighbours, as (GPU layers, CPU experts).
+
+    Unlike around_the_limit this also covers models that must leave whole layers in RAM.
+    """
+    budget = (free_mib - Limits.margin_mib) * MIB
+    every = candidates(m, ctx, Limits(free_mib, 0, min_kv=kv), 0)
+    line = [c for c in every if c.kv_type == kv and c.gpu_layers]
+    first = next((i for i, c in enumerate(line) if estimate_memory(m, c).vram <= budget), None)
+    if first is None:
+        return []
+    return [(c.gpu_layers, c.cpu_moe_layers) for c in line[max(0, first - near) : first + near + 1]]
+
+
+def overflowed(buffers_mib: float | None, free_mib: int | None, peak_mib: int | None) -> bool:
+    """Whether part of the model must have been in slow shared memory.
+
+    Either llama.cpp allocated more than was free, or the GPU never held what it allocated.
+    """
+    if not buffers_mib:
+        return False
+    return bool((free_mib and buffers_mib > free_mib) or (peak_mib and peak_mib < buffers_mib))
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("out", type=Path)
@@ -79,8 +103,11 @@ def main() -> None:
         default="auto",
         help="CPU expert layers (GPU layers for dense models), such as 0,4,8;\n"
         "auto: the fullest placement the planner allows, one more and one less, the last one\n"
-        "and the midpoint",
+        "and the midpoint;\n"
+        "limit: only the fullest allowed placement and --near neighbours on each side",
     )
+    p.add_argument("--near", type=int, default=1)
+    p.add_argument("--rounds", type=int, default=1, help="measure everything again, reshuffled")
     p.add_argument("--seed", type=int, default=0, help="run order; settings are shuffled")
     p.add_argument("--depth", type=int, default=3072, help="tokens already in the context")
     p.add_argument("--prompt", type=int, default=512)
@@ -96,7 +123,7 @@ def main() -> None:
     old = [json.loads(x) for x in log.open(encoding="utf-8")] if log.exists() else []
     # Running out of memory is a result; any other error is tried again.
     done = {
-        json.dumps(r["config"], sort_keys=True)
+        (r.get("round", 0), json.dumps(r["config"], sort_keys=True))
         for r in old
         if r["raw"] or r["error"] == "out of memory"
     }
@@ -109,31 +136,36 @@ def main() -> None:
     for path in a.models:
         m = load_local(path)
         for kv in a.kv.split(","):
-            if a.placements == "auto":
-                numbers = around_the_limit(m, ctx, kv, free)
+            if a.placements == "limit":
+                places = next_to_the_limit(m, ctx, kv, free, a.near)
             else:
-                numbers = sorted({min(int(n), m.n_layers) for n in a.placements.split(",")})
-            for n in numbers:
-                place = (m.n_layers + 1, n) if m.is_moe else (n, 0)
+                if a.placements == "auto":
+                    numbers = around_the_limit(m, ctx, kv, free)
+                else:
+                    numbers = sorted({min(int(n), m.n_layers) for n in a.placements.split(",")})
+                places = [(m.n_layers + 1, n) if m.is_moe else (n, 0) for n in numbers]
+            for place in places:
                 settings.append(
                     (m, Config(m.name, str(path), ctx, *place, kv, 512, machine.threads))
                 )
-    random.Random(a.seed).shuffle(settings)  # so that slow drift does not look like an effect
+    # Shuffled, so that slow drift does not look like an effect.
+    order = random.Random(a.seed)
+    settings = [(i, *s) for i in range(a.rounds) for s in order.sample(settings, len(settings))]
     design = {
         "calibration_file": load_local(a.models[0]).name,
         "seed": a.seed,
         "placements": a.placements,
-        "order": [[c.model, c.kv_type, c.gpu_layers, c.cpu_moe_layers] for _, c in settings],
+        "order": [[c.model, c.kv_type, c.gpu_layers, c.cpu_moe_layers] for _, _, c in settings],
     }
     (a.out / "design.json").write_text(json.dumps(design, indent=1), "utf-8")
     if a.dry_run:
         print(*design["order"], sep="\n")
         return
 
-    for m, c in settings:
-        if json.dumps(asdict(c), sort_keys=True) in done:
+    for i, m, c in settings:
+        if (i, json.dumps(asdict(c), sort_keys=True)) in done:
             continue
-        row = {"config": asdict(c), "model": asdict(m), "depth": a.depth,
+        row = {"round": i, "config": asdict(c), "model": asdict(m), "depth": a.depth,
                "estimated_vram": estimate_memory(m, c).vram, "os": platform.platform(),
                "on_battery": hardware.on_battery(), "time": time.time(),
                "raw": [], "error": None, "spilled": False}  # fmt: skip
@@ -143,13 +175,13 @@ def main() -> None:
         watch.start()
         try:
             row["raw"] = engine.bench(c, a.depth, a.prompt, a.gen, a.repeats)
-            used = row["raw"][0]["gpu_buffers_mib"] if row["raw"] else None
-            row["spilled"] = bool(gpu and used and used > gpu.free_mib)
         except engine.OutOfMemory:
             row["error"] = "out of memory"
         except engine.EngineError as e:
             row["error"] = str(e)
         row["vram_used_mib"] = watch.stop()
+        used = row["raw"][0]["gpu_buffers_mib"] if row["raw"] else None
+        row["spilled"] = overflowed(used, row["vram_free_mib"], row["vram_used_mib"])
         with log.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
         speed = [f"{r['avg_ts']:.2f}" for r in row["raw"] if r["n_gen"]]

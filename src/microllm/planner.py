@@ -132,7 +132,9 @@ def active_bytes(m: ModelInfo, c: Config, depth: int = 0) -> tuple[float, float]
     """Bytes read per generated token on the GPU and on the CPU."""
     on = _on_gpu(m, c)
     gpu = cpu = 0.0
-    kv_layer = m.kv_values_per_token * depth * KV_BYTES[c.kv_type] / m.n_layers
+    # A compressed cache saves space but not time: decoding it costs about what the smaller read
+    # saves (results/README.md), so every precision is charged as f16.
+    kv_layer = m.kv_values_per_token * depth * KV_BYTES["f16"] / m.n_layers
     for i in range(m.n_layers):
         expert = m.layer_expert[i] * m.expert_fraction
         if on[i]:

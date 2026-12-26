@@ -69,7 +69,7 @@ An 8-bit KV cache cost almost nothing here. The weight file matters much more.
 
 **The speed model favours a compressed KV cache too much.** On OLMoE, outside the runs used for fitting,
 the median error was 3% with an f16 cache and 18% with q8_0 or q4_0, where all 28 predictions were
-too fast. This is not fixed yet.
+too fast. Later code corrects this; see below.
 
 **One run probably overflowed unnoticed.** Q8_0 with a q4_0 cache and 8 layers in RAM peaked below
 the size of llama.cpp's own buffers, unlike every other OLMoE run, so part of it was probably in
@@ -88,6 +88,9 @@ The results above come from commit 6325796, unchanged. Later code:
   three of Granite's own settings, the median error on its other 12 is 1%, and the worst 6%;
 - adds 150 MiB for models with recurrent layers, which puts the Granite estimate 21 to 60 MiB above
   the measured peak. This number was chosen from the same data, so it has not been tested.
+- charges a compressed KV cache as much reading time as an f16 one. On the same OLMoE data the median
+  error for q8_0 and q4_0 falls from 18% to 4%. A [second test](../docs/kv-test.md) will check it on
+  new models.
 
 ## Files
 

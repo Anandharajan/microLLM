@@ -1,0 +1,82 @@
+# Test 2: when does choosing the KV cache precision matter?
+
+Written on 26 December 2026, before any of these runs. Rules and code do not change until all
+results are in. Both outcomes will be reported.
+
+## Why
+
+The first test did not show that choosing KV precision together with the placement clearly helps
+([results](../results/README.md)). It used two mixture-of-experts models at 3,648 tokens of context,
+where the cache is small. This test uses longer contexts and models it has not seen.
+
+## Question
+
+At equal quality, is the fastest setting with a free choice of KV precision faster than the fastest
+setting with an f16 cache?
+
+## Setup
+
+Same laptop and llama.cpp build as test 1: Quadro P1000 with 4 GB, b13718, CUDA 12.
+
+| Model file | Kind | Size | Contexts |
+| --- | --- | --- | --- |
+| Qwen3-4B Q4_K_M | dense | 2.5 GB | 4,096, 16,384 and 32,768 |
+| Qwen3-8B Q4_K_M | dense | 5.0 GB | 8,192 and 16,384 |
+| Qwen3-30B-A3B Q3_K_M | mixture of experts | 14.1 GB | 8,192 and 32,768 |
+
+For f16, q8_0 and q4_0 each, the sweep measures the fullest placement the planner allows and one
+step to each side. Everything is measured in two separately shuffled rounds of three repeats, with
+the context full up to the last 576 tokens.
+
+Quality loss is the mean KL divergence from the same file with an f16 cache, on 32,768 tokens of
+WikiText-2, at contexts of 4,096 to 16,384. Longer ones need more RAM than the laptop has, so
+32,768 uses the loss at the longest context measured for that model.
+
+## Rules
+
+1. A KV precision counts as equal quality if its loss is at most 0.01 nats per token.
+2. Settings that overflowed the GPU are left out. That is any setting where llama.cpp allocated more
+   than was free, or where the GPU never held as much as llama.cpp allocated.
+3. The joint choice **helps** if its median is at least 5% faster than the best f16 setting and the
+   ranges of the six repeats do not overlap. It hurts if the same is true the other way round.
+4. If no measured f16 setting fits, that is reported as a gain in reach, not in speed.
+5. The claim "choosing KV precision together with placement helps at long context" stands only if it
+   helps at the longest context of at least two of the three models, and hurts nowhere.
+
+The planner's own choice, made without any speed measurement, is then timed through llama-server
+against the planner with f16 only, and against automatic fit with a 128 MiB margin and an f16 or
+q8_0 cache. The planner is worth using over automatic fit with q8_0 only if it is at least 5%
+faster without overlap at the longest context of two models. This is a separate question from rule 5.
+
+## Predictions
+
+Speed gain of the best compressed setting over the best f16 setting, from the speed model with
+constants from test 1. Layer sizes were approximated from the published file sizes and layouts.
+
+| Model | Context | q8_0 | q4_0 |
+| --- | --- | --- | --- |
+| Qwen3-4B | 4,096 | 0% | 0% |
+| Qwen3-4B | 16,384 | 46% to 49% | 46% to 49% |
+| Qwen3-4B | 32,768 | 35% to 37% | 106% to 116% |
+| Qwen3-8B | 8,192 | 8% to 9% | 12% to 13% |
+| Qwen3-8B | 16,384 | 11% to 12% | 21% to 24% |
+| Qwen3-30B-A3B | 8,192 | 1% | 2% to 3% |
+| Qwen3-30B-A3B | 32,768 | 10% to 11% | 12% to 13% |
+
+So the gain should be small for mixture-of-experts models until the f16 cache no longer fits beside
+the layers, and large for dense models as soon as the cache pushes layers into RAM.
+
+## Changes to the planner since test 1
+
+- The speed model used to charge a compressed cache only for the bytes read, and was about 18% too
+  fast for it. It now charges every precision as f16. On the test 1 data, the median error is 4%
+  for q8_0 and q4_0 and 3% for f16. Test 2 is the first check on new data.
+- Overflow is now also detected when the GPU never held what llama.cpp allocated. This marks one
+  more run of test 1 as overflowed.
+
+## Run it
+
+```
+python experiments/kv_test.py run results/p1000-kv MODELS_FOLDER wiki.test.raw
+python experiments/kv_test.py report results/p1000-kv
+```
