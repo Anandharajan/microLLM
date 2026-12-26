@@ -1,0 +1,42 @@
+{
+  "note": "Sizes in GB are as listed on Hugging Face in December 2026 and only pre-filter downloads; exact sizes are read from each file. 'tier' is our own ordering between models, not a measurement.",
+  "models": {
+    "qwen3.6-35b": {
+      "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+      "about": "35B mixture-of-experts, 3B active per token",
+      "licence": "Apache-2.0",
+      "tier": 3,
+      "files": {
+        "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf": 22.1,
+        "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf": 17.7,
+        "Qwen3.6-35B-A3B-UD-Q3_K_S.gguf": 15.4,
+        "Qwen3.6-35B-A3B-UD-IQ3_XXS.gguf": 13.2
+      }
+    },
+    "qwen3.5-4b": {
+      "repo": "bartowski/Qwen_Qwen3.5-4B-GGUF",
+      "about": "4B dense model",
+      "licence": "Apache-2.0",
+      "tier": 2,
+      "files": {
+        "Qwen_Qwen3.5-4B-Q8_0.gguf": 4.62,
+        "Qwen_Qwen3.5-4B-Q6_K.gguf": 3.81,
+        "Qwen_Qwen3.5-4B-Q5_K_M.gguf": 3.44,
+        "Qwen_Qwen3.5-4B-Q4_K_M.gguf": 3.01,
+        "Qwen_Qwen3.5-4B-IQ4_XS.gguf": 2.67
+      }
+    },
+    "olmoe-7b": {
+      "repo": "allenai/OLMoE-1B-7B-0125-Instruct-GGUF",
+      "about": "7B mixture-of-experts, 1B active per token; 4096-token context limit",
+      "licence": "Apache-2.0",
+      "tier": 1,
+      "files": {
+        "OLMoE-1B-7B-0125-Instruct-Q8_0.gguf": 7.36,
+        "OLMoE-1B-7B-0125-Instruct-Q6_K.gguf": 5.68,
+        "OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf": 4.21,
+        "OLMoE-1B-7B-0125-Instruct-Q3_K_M.gguf": 3.34
+      }
+    }
+  }
+}

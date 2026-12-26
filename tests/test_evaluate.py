@@ -1,0 +1,37 @@
+import sys
+from dataclasses import asdict
+from pathlib import Path
+
+import pytest
+from test_planner import PRIOR, cfg, model
+
+from microllm.planner import Speed, estimate_memory, predict_speed
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "experiments"))
+import evaluate  # noqa: E402
+
+TRUTH = Speed(0.03, 0.09, 0.006)
+
+
+def test_planner_matches_the_oracle_when_the_model_is_exact():
+    rows, loss = [], {}
+    for name, scale, w_loss in (("q8", 2.0, 0.0), ("q4", 1.0, 0.02)):
+        m = model(name, scale=scale)
+        m.params = 10**10
+        for kv, kv_loss in (("f16", 0.0), ("q4_0", 0.01)):
+            loss[name, kv] = w_loss + kv_loss
+            for n in (0, 4, 8, 12, 16):
+                c = cfg(m, ncmoe=n, kv=kv)
+                fits = estimate_memory(m, c).vram <= 4000 * 2**20
+                rows.append({
+                    "m": m, "c": c, "config": asdict(c), "depth": 0,
+                    "tps": predict_speed(m, c, TRUTH) if fits else None,
+                    "error": None if fits else "out of memory", "raw": [],
+                    "estimated_vram": 0, "vram_used_mib": None,
+                })  # fmt: skip
+    out = evaluate.evaluate(rows, loss, 4000, PRIOR, 3)
+    assert out["wrongly_judged_to_fit"] == out["wrongly_judged_not_to_fit"] == 0
+    assert out["worst_speed_error"] < 0.02
+    assert len(out["limits"]) == 4
+    for limit in out["limits"]:
+        assert limit["planner"]["tps"] == pytest.approx(limit["oracle"]["tps"])

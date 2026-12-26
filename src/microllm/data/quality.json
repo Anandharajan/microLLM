@@ -1,0 +1,4 @@
+{
+  "metric": "mean KL divergence from the reference weights with an f16 KV cache, in nats per token",
+  "entries": []
+}

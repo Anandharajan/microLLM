@@ -1,0 +1,100 @@
+import json
+
+import pytest
+from helpers import tiny
+
+from microllm import cli, engine, hardware, store
+
+
+@pytest.fixture(autouse=True)
+def isolated(tmp_path, monkeypatch):
+    monkeypatch.setenv("MICROLLM_HOME", str(tmp_path / "home"))
+    gpu = hardware.GPU(0, "Quadro P1000", 4096, 4000)
+    machine = hardware.Machine("Test", "cpu", 6, 32000, 16000, 20.0, gpu)
+    monkeypatch.setattr(hardware, "detect", lambda *a, **k: machine)
+
+
+@pytest.fixture
+def moe(tmp_path):
+    path = tmp_path / "moe.gguf"
+    tiny(path, experts=8, used=2)
+    return str(path)
+
+
+def test_context_parsing():
+    assert cli._context("8k") == 8192 and cli._context("2048") == 2048
+    for bad in ("x", "10"):
+        with pytest.raises(Exception, match="context"):
+            cli._context(bad)
+
+
+def test_plan_json(moe, capsys):
+    assert cli.main(["plan", moe, "-c", "1024", "--json"]) == 0
+    best = json.loads(capsys.readouterr().out)["plans"][0]
+    assert best["config"]["cpu_moe_layers"] == 0
+    assert best["memory"]["vram"] < 4000 * 2**20
+
+
+def test_plan_reports_when_nothing_fits(moe, capsys):
+    assert cli.main(["plan", moe, "-c", "4096"]) == 1  # the test model allows 2048
+    assert "Nothing fits" in capsys.readouterr().err
+
+
+def test_unknown_model(capsys):
+    assert cli.main(["plan", "no-such-model"]) == 1
+    assert "not a catalog model" in capsys.readouterr().err
+
+
+def test_bench_saves_calibration(moe, monkeypatch, capsys):
+    row = {"n_prompt": 0, "n_gen": 64, "avg_ts": 50.0}
+    monkeypatch.setattr(engine, "find", lambda tool: tool)
+    monkeypatch.setattr(engine, "bench", lambda c, *a: [{**row, "avg_ts": 50.0 - c.cpu_moe_layers}])
+    assert cli.main(["bench", moe, "-c", "1024"]) == 0
+    assert len(store.load_samples()) == 3
+    assert cli.main(["bench", moe, "-c", "1024"]) == 0
+    assert len(store.load_samples()) == 3  # repeats replace, not pile up
+    capsys.readouterr()
+    cli.main(["plan", moe, "-c", "1024"])
+    assert "calibrated on this machine" in capsys.readouterr().out
+
+
+def test_run_backs_off_after_out_of_memory(moe, monkeypatch, capsys):
+    tried = []
+
+    class FakeServer:
+        def __init__(self, config, port):
+            tried.append(config.cpu_moe_layers)
+
+        def __enter__(self):
+            if len(tried) < 3:
+                raise engine.OutOfMemory("no room")
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+        def chat(self, messages, max_tokens):
+            yield "hello", {}
+            yield "", {"predicted_per_second": 12.0}
+
+    monkeypatch.setattr(engine, "find", lambda tool: tool)
+    monkeypatch.setattr(engine, "Server", FakeServer)
+    assert cli.main(["run", moe, "-c", "1024", "-p", "hi"]) == 0
+    assert tried == [0, 2, 4]
+    assert "12.0 tokens/s measured" in capsys.readouterr().out
+
+
+def test_oom_messages():
+    assert engine.looks_like_oom("ggml_cuda: failed to allocate CUDA0 buffer of size 1")
+    assert not engine.looks_like_oom("error: unknown argument")
+
+
+def test_model_args():
+    assert engine.model_args("hf:a/b/c.gguf") == ["-hf", "a/b", "-hff", "c.gguf"]
+    assert engine.model_args("/x/y.gguf") == ["-m", "/x/y.gguf"]
+
+
+def test_catalog_is_consistent():
+    for m in store.catalog().values():
+        assert m["repo"].count("/") == 1 and m["files"] and m["tier"] > 0
+        assert all(f.endswith(".gguf") and gb > 0 for f, gb in m["files"].items())

@@ -1,0 +1,93 @@
+# microLLM
+
+**Run a language model that is bigger than your GPU's memory, with the settings chosen for you.**
+
+microLLM looks at your GPU and RAM, reads the header of a model file, and works out which file,
+KV cache precision and GPU/CPU split fit together. It then runs the model with an unmodified
+[llama.cpp](https://github.com/ggml-org/llama.cpp) and shows the speed and memory you really got.
+
+> **Early version.** The memory and speed numbers in a plan are estimates until you run
+> `microllm bench` on your own machine. The first test machine is a laptop with a 4 GB
+> Quadro P1000. Results will be added to `results/` as they are measured.
+
+## Install
+
+You need Python 3.10 or newer and a llama.cpp build.
+
+1. Download llama.cpp from its [releases page](https://github.com/ggml-org/llama.cpp/releases).
+   On Windows with an NVIDIA card, unpack the `win-cuda` zip and the matching `cudart` zip into
+   the same folder. GTX 10 series and Quadro P series cards need the CUDA 12 build.
+2. Add that folder to `PATH`, or set `MICROLLM_LLAMA_DIR` to it.
+3. Install microLLM from a clone of this repository:
+
+```
+pip install .
+microllm doctor
+```
+
+It has no Python dependencies.
+
+## Use
+
+```
+microllm plan                              # choose a model and settings for this machine
+microllm run                               # the same, then download, start and chat
+microllm run olmoe-7b -c 2048 -p "Why is the sky blue?"
+microllm plan path/to/model.gguf --vram 4  # any GGUF file, with a memory limit in GB
+microllm plan owner/repo/file.gguf         # a Hugging Face file; only its header is read
+microllm run olmoe-7b --serve              # an OpenAI-compatible server on port 8080
+microllm bench olmoe-7b                    # measure this machine; later plans use the result
+```
+
+Useful options:
+
+| Option | Meaning |
+| --- | --- |
+| `-c, --context` | Context length to reserve memory for. Default 4096. |
+| `--min-speed` | Slowest speed you accept, in tokens per second. Default 5. |
+| `--min-kv` | Lowest KV cache precision to consider: `f16`, `q8_0` (default) or `q4_0`. |
+| `--max-loss` | Take the fastest plan whose *measured* quality loss is within this limit. |
+| `--vram`, `--ram` | Use less memory than is free. |
+| `--json` | Machine-readable output for `plan`, `bench` and `doctor`. |
+
+If the model still runs out of GPU memory while loading, `run` moves two layers off the GPU and
+tries again.
+
+## How it decides
+
+A mixture-of-experts model reads only a few experts per token, so its large expert tensors can sit
+in RAM while attention and the KV cache stay on the GPU. Weights, KV cache and placement compete
+for the same memory: a smaller KV cache can leave room for another layer of experts.
+microLLM tries every combination that llama.cpp supports with a cost model instead of running each
+one. [docs/method.md](docs/method.md) gives the formulas and their limits.
+
+## What it does not do yet
+
+- Quality loss is not measured for the built-in models, so by default files are ranked by model
+  and bits per weight. `--max-loss` finds no plan until measurements are added.
+- Only one NVIDIA GPU is used. Other machines get CPU plans.
+- There is no speculative decoding.
+- Speeds for GPUs other than the test machine are estimates from published memory bandwidth.
+
+## Other tools
+
+llama.cpp can place layers by itself (`--fit`), and [Ollama](https://github.com/ollama/ollama) and
+[LM Studio](https://lmstudio.ai) are easier if your model already fits. microLLM is for the case
+where it does not fit, and the choice of file and KV precision matters as much as the split.
+
+## Reproduce the measurements
+
+```
+python experiments/sweep.py results/my-machine Q8_0.gguf Q4_K_M.gguf Q3_K_M.gguf
+python experiments/quality.py results/my-machine text.txt Q8_0.gguf Q8_0.gguf Q4_K_M.gguf Q3_K_M.gguf
+python experiments/evaluate.py results/my-machine
+```
+
+## Develop
+
+```
+pip install -e ".[dev]"
+pytest && ruff check .
+```
+
+Licensed under [Apache-2.0](LICENSE). Models have their own licences.
