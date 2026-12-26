@@ -37,7 +37,6 @@ HERE = Path(__file__).parent
 CASES = [
     ("Qwen_Qwen3-4B-Q4_K_M", [4096, 16384, 32768], [4096, 16384]),
     ("Qwen_Qwen3-8B-Q4_K_M", [8192, 16384], [8192, 16384]),
-    ("Qwen_Qwen3-30B-A3B-Q3_K_M", [8192, 32768], [8192]),
 ]
 PROMPT, GEN = 512, 64
 MAX_LOSS = 0.01  # nats per token against the same file with an f16 cache

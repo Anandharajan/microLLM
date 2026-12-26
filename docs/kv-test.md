@@ -57,6 +57,12 @@ faster without overlap at the longest context of two models. This is a separate 
    context where it was measured. They are marked as such, next to the result at the longest
    context where both speed and loss were measured.
 
+### Second amendment, 26 December 2026, before any run
+
+8. Qwen3-30B-A3B is dropped, to keep the downloads and laptop time small. The test now covers the
+   two dense models only, and rule 5 needs both of them to pass. Whatever the result, it says
+   nothing about expert placement in mixture-of-experts models.
+
 ## Predictions
 
 Speed gain of the best compressed setting over the best f16 setting, from the speed model with
