@@ -62,7 +62,7 @@ def test_run_backs_off_after_out_of_memory(moe, monkeypatch, capsys):
     tried = []
 
     class FakeServer:
-        def __init__(self, config, port):
+        def __init__(self, config, port, free_mib):
             tried.append(config.cpu_moe_layers)
 
         def __enter__(self):
@@ -87,6 +87,21 @@ def test_run_backs_off_after_out_of_memory(moe, monkeypatch, capsys):
 def test_oom_messages():
     assert engine.looks_like_oom("ggml_cuda: failed to allocate CUDA0 buffer of size 1")
     assert not engine.looks_like_oom("error: unknown argument")
+
+
+def test_gpu_buffers_ignore_host_memory_and_earlier_contexts():
+    log = """load_tensors:   CPU_Mapped model buffer size =   292.36 MiB
+load_tensors:        CUDA0 model buffer size =  4168.09 MiB
+llama_context: constructing llama_context
+llama_kv_cache:      CUDA0 KV buffer size =   100.00 MiB
+sched_reserve:      CUDA0 compute buffer size =   136.01 MiB
+llama_context: constructing llama_context
+llama_kv_cache:      CUDA0 KV buffer size =   224.00 MiB
+sched_reserve:      CUDA0 compute buffer size =   136.01 MiB
+sched_reserve:  CUDA_Host compute buffer size =    15.01 MiB
+"""
+    assert engine.gpu_buffers_mib(log) == pytest.approx(4528.1)
+    assert engine.gpu_buffers_mib("nothing here") is None
 
 
 def test_model_args():

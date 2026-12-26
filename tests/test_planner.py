@@ -29,6 +29,7 @@ def model(name="m", moe=True, scale=1.0, layers=16, tier=0):
         embedding=60 * MIB, output=60 * MIB, expert_count=64 if moe else 0,
         expert_used=8 if moe else 0, kv_values_per_token=layers * 4096, vocab=50000,
         embed_dim=2048, context_max=8192, max_expert_tensor=expert // 3,
+        max_dense_tensor=dense // 4, ff_values=8192,
         params=int(layers * (dense + expert) / scale * 2), tier=tier,
     )  # fmt: skip
 
@@ -145,3 +146,38 @@ def test_back_off_always_shrinks_and_ends(moe):
         assert q.memory.weights < p.memory.weights
         p = q
     assert q is None and p.config.gpu_layers == 0
+
+
+@pytest.mark.parametrize(
+    "embed, ff, ctx, measured",
+    [(3584, 18944, 4096, 136.01), (1536, 8960, 4096, 65.51), (1536, 8960, 16384, 77.51)],
+)
+def test_compute_buffer_matches_llama_cpp(embed, ff, ctx, measured):
+    """Buffer sizes logged by llama.cpp for Qwen2.5-Coder 7B and 1.5B, fully on the GPU."""
+    m = model(moe=False)
+    m.embed_dim, m.ff_values = embed, ff
+    assert estimate_memory(m, cfg(m, ctx=ctx)).compute / MIB == pytest.approx(measured, abs=1)
+
+
+@pytest.mark.parametrize(
+    "layers, ctx, kv, weights, peak",
+    [
+        (8, 4096, "f16", 1387.52, 1695),
+        (12, 4096, "f16", 1905.36, 2245),
+        (12, 4096, "q8_0", 1905.36, 2235),
+        (12, 16384, "f16", 1905.36, 2539),
+        (12, 16384, "q4_0", 1905.36, 2265),
+        (12, 32768, "f16", 1905.36, 2865),
+        (12, 32768, "q4_0", 1905.36, 2387),
+        (24, 4096, "f16", 3491.35, 3927),
+    ],
+)
+def test_vram_against_a_quadro_p1000(layers, ctx, kv, weights, peak):
+    """Peak MiB from nvidia-smi for Qwen2.5-Coder 7B; the estimate must be safe but close."""
+    m = model(moe=False, layers=28)
+    m.kv_values_per_token = 28 * 2 * 4 * 128
+    m.embed_dim, m.ff_values, m.max_dense_tensor = 3584, 18944, int(36.4 * MIB)
+    mem = estimate_memory(m, cfg(m, layers, ctx=ctx, kv=kv))
+    estimate = weights + (mem.kv + mem.compute + mem.driver) / MIB
+    print(estimate - peak)
+    assert -20 < estimate - peak < 150

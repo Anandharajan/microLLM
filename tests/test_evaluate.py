@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from test_planner import PRIOR, cfg, model
 
-from microllm.planner import Speed, estimate_memory, predict_speed
+from microllm.planner import Limits, Speed, estimate_memory, predict_speed
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "experiments"))
 import evaluate  # noqa: E402
@@ -29,7 +29,7 @@ def test_planner_matches_the_oracle_when_the_model_is_exact():
                     "error": None if fits else "out of memory", "raw": [],
                     "estimated_vram": 0, "vram_used_mib": None,
                 })  # fmt: skip
-    out = evaluate.evaluate(rows, loss, 4000, PRIOR, 3)
+    out = evaluate.evaluate(rows, loss, 4000 + Limits.margin_mib, PRIOR, 3)
     assert out["wrongly_judged_to_fit"] == out["wrongly_judged_not_to_fit"] == 0
     assert out["worst_speed_error"] < 0.02
     assert len(out["limits"]) == 4

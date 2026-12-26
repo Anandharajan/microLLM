@@ -46,11 +46,21 @@ def main() -> None:
             raise SystemExit(f"{' '.join(cmd)}\n{r.stderr[-1500:]}")
         return r.stdout + r.stderr
 
+    reference = load_local(a.reference).name
+    common = {"reference": reference, "context": a.context, "chunks": a.chunks}
+
+    def save(name: str, kv: str, kld: float, stderr: float) -> None:
+        row = {"file": name, "kv": kv, "kld": kld, "stderr": stderr, **common}
+        with log.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row) + "\n")
+        print(name, kv, kld, flush=True)
+
+    if not base.exists():
+        run(a.reference, "f16", "-f", a.text)
+        save(reference, "f16", 0.0, 0.0)  # by definition, so it can be chosen in the evaluation
     done = set()
     if log.exists():
         done = {(r["file"], r["kv"]) for r in map(json.loads, log.open(encoding="utf-8"))}
-    if not base.exists():
-        run(a.reference, "f16", "-f", a.text)
     for model in a.models:
         name = load_local(model).name
         for kv in a.kv.split(","):
@@ -59,12 +69,7 @@ def main() -> None:
             found = MEAN.search(run(model, kv, "--kl-divergence"))
             if not found:
                 raise SystemExit("llama-perplexity printed no mean KL divergence")
-            row = {"file": name, "kv": kv, "kld": float(found[1]), "stderr": float(found[2]),
-                   "reference": load_local(a.reference).name, "context": a.context,
-                   "chunks": a.chunks}  # fmt: skip
-            with log.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(row) + "\n")
-            print(name, kv, found[1], flush=True)
+            save(name, kv, float(found[1]), float(found[2]))
 
 
 if __name__ == "__main__":

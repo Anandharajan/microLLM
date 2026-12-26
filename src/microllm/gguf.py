@@ -182,6 +182,8 @@ class ModelInfo:
     embed_dim: int
     context_max: int
     max_expert_tensor: int
+    max_dense_tensor: int = 0  # largest tensor of a layer that is not an expert
+    ff_values: int = 0  # widest feed-forward activation per token, over all used experts
     params: int = 0
     tier: int = 0  # catalog ordering between models; higher is preferred
 
@@ -227,7 +229,7 @@ def summarize(headers: list[Header], file_bytes: int, name: str, source: str) ->
 
     n = int(get("block_count"))
     dense, expert = [0] * n, [0] * n
-    embedding = output = max_expert = 0
+    embedding = output = max_expert = max_dense = 0
     attention = [False] * n
     for tname, size in tensors.items():
         m = _LAYER.match(tname)
@@ -238,6 +240,7 @@ def summarize(headers: list[Header], file_bytes: int, name: str, source: str) ->
                 max_expert = max(max_expert, size)
             else:
                 dense[i] += size
+                max_dense = max(max_dense, size)
             if rest.startswith(("attn_k.", "attn_qkv.", "attn_k_b.")):
                 attention[i] = True
         elif tname.startswith(("token_embd.", "per_layer_token_embd.")):
@@ -260,6 +263,11 @@ def summarize(headers: list[Header], file_bytes: int, name: str, source: str) ->
             v = int(get("attention.value_length", embed // heads[i]))
             kv += heads_kv[i] * (k + v)
 
+    used = int(get("expert_used_count", 0) or 0)
+    ff = max(_per_layer(get("feed_forward_length"), n, 0), default=0)
+    if any(expert):
+        ff = max(ff, used * int(get("expert_feed_forward_length", 0) or ff))
+
     tokens = meta.get("tokenizer.ggml.tokens")
     vocab = tokens.length if isinstance(tokens, ArrayInfo) else len(tokens or [])
     return ModelInfo(
@@ -273,12 +281,14 @@ def summarize(headers: list[Header], file_bytes: int, name: str, source: str) ->
         embedding=embedding,
         output=output,
         expert_count=int(get("expert_count", 0) or 0),
-        expert_used=int(get("expert_used_count", 0) or 0),
+        expert_used=used,
         kv_values_per_token=kv,
         vocab=vocab or int(get("vocab_size", 0) or 0),
         embed_dim=embed,
         context_max=int(get("context_length", 0) or 0),
         max_expert_tensor=max_expert,
+        max_dense_tensor=max_dense,
+        ff_values=ff,
         params=sum(h.params for h in headers),
     )
 

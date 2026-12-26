@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -66,10 +67,34 @@ def _help(exe: str) -> str:
     return r.stdout + r.stderr
 
 
+_BUFFER = re.compile(r"CUDA\d+\s+(model|KV|compute) buffer size\s*=\s*([\d.]+) MiB")
+
+
+def gpu_buffers_mib(log: str) -> float | None:
+    """GPU memory llama.cpp says it allocated, or None when the log does not tell.
+
+    Windows drivers move what does not fit into slow shared memory instead of failing, so this
+    is the only reliable sign that a setting is too large.
+    """
+    parts = log.split("constructing llama_context")
+    model = sum(float(v) for kind, v in _BUFFER.findall(log) if kind == "model")
+    context = max(
+        sum(float(v) for kind, v in _BUFFER.findall(part) if kind != "model") for part in parts
+    )
+    return model + context or None
+
+
 class Server:
     """A llama-server process. Use as a context manager so it is always stopped."""
 
-    def __init__(self, config: Config, host: str = "127.0.0.1", port: int = 8080):
+    def __init__(
+        self,
+        config: Config,
+        host: str = "127.0.0.1",
+        port: int = 8080,
+        free_mib: int | None = None,  # GPU memory free before loading, to notice spilling
+    ):
+        self.free_mib = free_mib
         self.config, self.host, self.port = config, host, port
         self.url = f"http://{host}:{port}"
         self.log: deque[str] = deque(maxlen=400)
@@ -93,6 +118,9 @@ class Server:
         threading.Thread(target=self._drain, daemon=True).start()
         try:
             self._wait_ready()
+            used = gpu_buffers_mib("".join(self.log))
+            if self.free_mib and used and used > self.free_mib:
+                raise OutOfMemory(f"the model needs {used:.0f} MiB of GPU memory")
         except BaseException:
             self.stop()
             raise
@@ -165,7 +193,7 @@ def bench(config: Config, depth: int, prompt: int, gen: int, repeats: int) -> li
         "-ngl", str(config.gpu_layers), "-ncmoe", str(config.cpu_moe_layers),
         "-ctk", config.kv_type, "-ctv", config.kv_type, "-ub", str(config.ubatch),
         "-fa", "on", "-p", str(prompt), "-n", str(gen), "-d", str(depth), "-r", str(repeats),
-        "-o", "jsonl",
+        "-o", "jsonl", "-v",
     ]  # fmt: skip
     if config.gpu_layers <= 0:
         cmd += ["-dev", "none"]
@@ -175,7 +203,10 @@ def bench(config: Config, depth: int, prompt: int, gen: int, repeats: int) -> li
     if r.returncode:
         kind = OutOfMemory if looks_like_oom(r.stderr) else EngineError
         raise kind("llama-bench failed:\n" + r.stderr[-1500:])
-    return parse_bench(r.stdout)
+    rows = parse_bench(r.stdout)
+    for row in rows:
+        row["gpu_buffers_mib"] = gpu_buffers_mib(r.stderr)
+    return rows
 
 
 def parse_bench(text: str) -> list[dict]:

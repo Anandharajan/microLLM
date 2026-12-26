@@ -3,7 +3,8 @@
     python experiments/sweep.py results/laptop-olmoe model-Q8_0.gguf model-Q4_K_M.gguf ...
 
 Each setting runs in its own llama-bench process and appends one line to sweep.jsonl, so an
-interrupted sweep continues where it stopped. Settings that run out of memory are kept.
+interrupted sweep continues where it stopped. Settings that run out of memory are kept. Windows
+drivers do not fail in that case but use slow shared memory; those rows are marked "spilled".
 """
 
 from __future__ import annotations
@@ -69,7 +70,9 @@ def main() -> None:
     log = a.out / "sweep.jsonl"
     done = set()
     if log.exists():
-        done = {json.dumps(json.loads(x)["config"], sort_keys=True) for x in log.open("utf-8")}
+        done = {
+            json.dumps(json.loads(x)["config"], sort_keys=True) for x in log.open(encoding="utf-8")
+        }
     machine = hardware.detect()
     (a.out / "machine.json").write_text(json.dumps(machine.as_dict(), indent=2), "utf-8")
     ctx = a.depth + a.prompt + a.gen
@@ -85,11 +88,15 @@ def main() -> None:
                 row = {"config": asdict(c), "model": asdict(m), "depth": a.depth,
                        "estimated_vram": estimate_memory(m, c).vram, "os": platform.platform(),
                        "on_battery": hardware.on_battery(), "time": time.time(),
-                       "raw": [], "error": None}  # fmt: skip
+                       "raw": [], "error": None, "spilled": False}  # fmt: skip
+                gpu = hardware.detect(measure_ram=False).gpu
+                row["vram_free_mib"] = gpu.free_mib if gpu else None
                 watch = PeakVram()
                 watch.start()
                 try:
                     row["raw"] = engine.bench(c, a.depth, a.prompt, a.gen, a.repeats)
+                    used = row["raw"][0]["gpu_buffers_mib"] if row["raw"] else None
+                    row["spilled"] = bool(gpu and used and used > gpu.free_mib)
                 except engine.OutOfMemory:
                     row["error"] = "out of memory"
                 except engine.EngineError as e:
@@ -98,7 +105,14 @@ def main() -> None:
                 with log.open("a", encoding="utf-8") as f:
                     f.write(json.dumps(row) + "\n")
                 speed = [f"{r['avg_ts']:.2f}" for r in row["raw"] if r["n_gen"]]
-                print(m.name, kv, place, *(speed or [row["error"][:80]]), flush=True)
+                print(
+                    m.name,
+                    kv,
+                    place,
+                    *(speed or [str(row["error"])[:80]]),
+                    "spilled" * row["spilled"],
+                    flush=True,
+                )
                 time.sleep(a.rest)
 
 

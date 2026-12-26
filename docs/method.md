@@ -26,15 +26,24 @@ All sizes come from the GGUF header. With every part in bytes:
 ```
 VRAM = weights on GPU + KV + compute + driver
 KV on GPU = C * v * b(k) * (layers on GPU / L)
-compute = u * (vocab + 8 * d) * 4 + 32 MiB + (n > 0 ? largest expert tensor : 0)
+compute = u * (12 * (f + r) + 2 * C)
+        + (some layer in RAM ? 2 * largest dense tensor : 0)
+        + (n > 0 ? largest expert tensor : 0)
 driver = 120 MiB
 ```
 
 *v* is the number of KV values per token, summed over the layers that have a key projection, from
 the header's head count, head size and KV head count. *b* is 2, 34/32 and 18/32 bytes for `f16`,
-`q8_0` and `q4_0`. *d* is the embedding size. The compute and driver terms are approximations. A
-setting is allowed when VRAM is at most the free memory minus a 200 MiB margin. RAM use is the rest
-of the weights and KV plus 256 MiB, checked against free RAM minus a reserve.
+`q8_0` and `q4_0`. *f* is the feed-forward width and *r* the embedding
+size; for a mixture-of-experts model both are multiplied by the experts used per token. The first
+compute term reproduces the buffers llama.cpp logs for two dense models that are fully on the GPU.
+The terms for layers in RAM and the driver are cautious allowances. On a Quadro P1000, eight
+settings of Qwen2.5-Coder 7B came out 46 to 101 MiB above the measured peak when the logged weight
+size was used. The compute terms were derived from the same dense models, so this is a fit, not an
+independent test. The mixture-of-experts sweep is the independent test.
+
+A setting is allowed when VRAM is at most the free memory minus a 200 MiB margin. RAM use is the
+rest of the weights and KV plus 256 MiB, checked against free RAM minus a 1 GiB reserve.
 
 Recurrent state in hybrid models is not counted. Memory-mapped weights and multimodal projectors
 are not modelled.
@@ -68,6 +77,10 @@ There are two modes.
 
 KL divergence is only comparable between files of the same model.
 
+Windows drivers do not fail when GPU memory runs out. They move the excess to shared system memory,
+which can be several times slower than keeping fewer layers on the GPU. microLLM therefore adds up
+the GPU buffers in llama.cpp's log and treats a total above the free memory as out of memory.
+
 If loading fails for lack of GPU memory, two layers are moved to the CPU and loading is tried again.
 
 ## Evaluation
@@ -75,4 +88,6 @@ If loading fails for lack of GPU memory, two layers are moved to the CPU and loa
 `experiments/sweep.py` measures a full grid. `experiments/evaluate.py` fits the constants on three
 placements of one file at `f16`, predicts all other settings without looking at them, and compares
 the planner's choice with the best measured setting and with choosing the weights or the placement
-separately. Settings that run out of memory stay in the data.
+separately. Settings that run out of memory or spill
+into shared memory stay in the data and are marked. Micro-batch size is fixed at 512 in the sweep; with
+`--max-loss` the planner can shrink it to fit another layer, which can slow down prompts.

@@ -226,16 +226,17 @@ def _ask(server: engine.Server, messages: list[dict], max_tokens: int) -> str:
 
 def cmd_run(a: argparse.Namespace) -> int:
     engine.find("llama-server")
-    plans, models, speed, _ = make_plans(a)
+    plans, models, speed, machine = make_plans(a)
     if not plans:
         return _no_plan(a)
     plan: Plan | None = plans[0]
     m = models[plan.config.model, plan.config.source]
+    free = machine.gpu.free_mib if machine.gpu else None
     while plan:
         print(describe(plan, m, speed))
         print("Starting llama.cpp. The first run also downloads the model.\n", flush=True)
         try:
-            with engine.Server(plan.config, port=a.port) as server:
+            with engine.Server(plan.config, port=a.port, free_mib=free) as server:
                 _session(server, a)
             return 0
         except engine.OutOfMemory:

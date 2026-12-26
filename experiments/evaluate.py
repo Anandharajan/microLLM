@@ -18,7 +18,7 @@ import json
 from pathlib import Path
 
 from microllm.gguf import ModelInfo
-from microllm.planner import MIB, Config, Speed, calibrate, estimate_memory, predict_speed
+from microllm.planner import MIB, Config, Limits, Speed, calibrate, estimate_memory, predict_speed
 
 
 def load(folder: Path) -> tuple[list[dict], dict]:
@@ -48,13 +48,15 @@ def evaluate(rows: list[dict], loss: dict, vram_mib: int, prior: Speed, calib: i
     step = max(1, (len(line) - 1) // max(1, calib - 1))
     used = line[::-step][:calib]
     speed = calibrate([(r["m"], r["c"], r["tps"], r["depth"]) for r in used], prior)
+    budget = (vram_mib - Limits.margin_mib) * MIB  # the same safety margin users get
     for r in rows:
         r["pred"] = predict_speed(r["m"], r["c"], speed, r["depth"])
-        r["fits"] = estimate_memory(r["m"], r["c"]).vram <= vram_mib * MIB
+        r["too_big"] = bool(r.get("spilled")) or r["error"] == "out of memory"
+        r["fits"] = estimate_memory(r["m"], r["c"]).vram <= budget
     blind = [r for r in ran if r not in used]
     errors = sorted(abs(r["pred"] / r["tps"] - 1) for r in blind)
-    memory = [r["estimated_vram"] / MIB - r["vram_used_mib"] for r in ran
-              if r.get("vram_used_mib")]  # fmt: skip
+    memory = [estimate_memory(r["m"], r["c"]).vram / MIB - r["vram_used_mib"] for r in ran
+              if r.get("vram_used_mib") and not r.get("spilled")]  # fmt: skip
 
     def pick(allowed: list[dict]) -> dict | None:
         fits = [r for r in allowed if r["fits"]]
@@ -64,7 +66,8 @@ def evaluate(rows: list[dict], loss: dict, vram_mib: int, prior: Speed, calib: i
         if r is None:
             return None
         return {"file": r["m"].name, "kv": r["c"].kv_type, "cpu_moe": r["c"].cpu_moe_layers,
-                "gpu_layers": r["c"].gpu_layers, "tps": r["tps"], "error": r["error"]}  # fmt: skip
+                "gpu_layers": r["c"].gpu_layers, "tps": r["tps"], "error": r["error"],
+                "spilled": bool(r.get("spilled"))}  # fmt: skip
 
     out = {
         "calibrated_on": [show(r) for r in used],
@@ -73,8 +76,8 @@ def evaluate(rows: list[dict], loss: dict, vram_mib: int, prior: Speed, calib: i
         "median_speed_error": errors[len(errors) // 2] if errors else None,
         "worst_speed_error": errors[-1] if errors else None,
         "memory_error_mib": {"min": min(memory), "max": max(memory)} if memory else None,
-        "wrongly_judged_to_fit": sum(r["fits"] and r["error"] == "out of memory" for r in rows),
-        "wrongly_judged_not_to_fit": sum(not r["fits"] and bool(r["tps"]) for r in rows),
+        "wrongly_judged_to_fit": sum(r["fits"] and r["too_big"] for r in rows),
+        "wrongly_judged_not_to_fit": sum(not r["fits"] and not r["too_big"] for r in rows),
         "limits": [],
     }
     for limit in sorted(set(loss.values())) or [None]:

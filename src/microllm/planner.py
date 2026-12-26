@@ -111,8 +111,12 @@ def estimate_memory(m: ModelInfo, c: Config) -> Memory:
                 weights += m.layer_expert[i]
     kv_total = m.kv_values_per_token * c.ctx * KV_BYTES[c.kv_type]
     kv = int(kv_total * sum(on) / m.n_layers)
-    # Logits for a full micro-batch dominate; the rest covers intermediate activations.
-    compute = c.ubatch * (m.vocab + 8 * m.embed_dim) * 4 + 32 * MIB
+    # Three live feed-forward activations and residuals per token (one residual per used expert),
+    # and a 16-bit attention mask. This matches llama.cpp's buffers for fully offloaded models.
+    residuals = m.embed_dim * max(1, m.expert_used if m.is_moe else 1)
+    compute = c.ubatch * (3 * (m.ff_values + residuals) * 4 + 2 * c.ctx)
+    if not all(on):
+        compute += 2 * m.max_dense_tensor  # layers in RAM are copied in for prompt batches
     if c.cpu_moe_layers and m.is_moe:
         compute += m.max_expert_tensor  # prompt batches copy CPU experts through the GPU
     ram = m.weight_bytes - weights + int(kv_total) - kv + 256 * MIB

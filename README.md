@@ -50,7 +50,8 @@ Useful options:
 | `--vram`, `--ram` | Use less memory than is free. |
 | `--json` | Machine-readable output for `plan`, `bench` and `doctor`. |
 
-If the model still runs out of GPU memory while loading, `run` moves two layers off the GPU and
+If the model still runs out of GPU memory while loading, or a Windows driver spills it into slow
+shared memory, `run` moves two layers off the GPU and
 tries again.
 
 ## How it decides
