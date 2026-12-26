@@ -27,10 +27,10 @@ Other ways to run the same file, through llama-server on real text with the same
 | llama.cpp automatic fit, 128 MiB margin | 25.3 | 3289 MiB |
 | llama.cpp automatic fit, default 1024 MiB margin | 20.6 | 2387 MiB |
 | llama.cpp `--moe-cache-fit` | 21.5 | 2347 MiB |
-| Ollama defaults | 18.6 | 2379 MiB |
+| Ollama defaults | 21.0 | 2379 MiB |
 
-The first row was chosen by looking at the sweep, not by the planner. The Ollama row is the mean of
-four requests, the first of which ran at 11.6.
+The first row was chosen by looking at the sweep, not by the planner. The Ollama row leaves
+out its warm-up request, which loaded the model and ran at 11.6.
 
 What this shows so far:
 
