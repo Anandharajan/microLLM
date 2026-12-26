@@ -121,6 +121,16 @@ low GPU clock. Settings are only comparable within one mode, so:
   to keep the mode set at 17:38.
 - If the mode changes again during a sweep, that sweep starts again.
 
+### Addition, 26 December 2026, 14:39 UTC, before any repeat
+
+Windows' battery reading turned out to be unreliable: it showed 100% for over 20 minutes, then fell
+from 52.2 to 40.0 Wh within 35 seconds of the charger being unplugged. It no longer decides anything
+from here on. The repeats are valid or not by the GPU clock rules above and the 20% rule alone. The
+battery is still logged and reported.
+
+The runs restarted at 20:08 IST in a new power mode, after the clock had held 1,518 MHz in two
+3-minute checks.
+
 ## Predictions
 
 Speed gain of the best compressed setting over the best f16 setting, from the speed model with
