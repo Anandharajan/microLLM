@@ -70,7 +70,7 @@ tries again.
 A mixture-of-experts model reads only a few experts per token, so its large expert tensors can sit
 in RAM while attention and the KV cache stay on the GPU. Weights, KV cache and placement compete
 for the same memory: a smaller KV cache can leave room for another layer of experts.
-microLLM tries every combination that llama.cpp supports with a cost model instead of running each
+microLLM scores the combinations of these three with a cost model instead of running each
 one. [docs/method.md](docs/method.md) gives the formulas and their limits.
 
 ## What it does not do yet
