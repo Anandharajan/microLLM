@@ -63,6 +63,27 @@ faster without overlap at the longest context of two models. This is a separate 
    two dense models only, and rule 5 needs both of them to pass. Whatever the result, it says
    nothing about expert placement in mixture-of-experts models.
 
+### Deviation, 26 December 2026, during the runs
+
+Decided after part of the Qwen3-4B sweeps had been seen, and before any repeat.
+
+Between 15:21 and 17:39 IST the laptop's battery fell from 46.5 to 5.2 Wh, although Windows
+reported mains power. In the first round of the 16,384 sweep, four settings (f16 and q8_0) then ran
+at a tenth to a third of their speed in the second round. The likely cause is throttling from a
+charger that gave too little power; no clock speeds were logged, so this is not proven. The script
+only checks for mains power and did not notice.
+
+- Every timed stage that ran, even partly, while the battery was draining is repeated in full with
+  the same commit and command, in a separate folder. The battery decides this, not the speeds, so
+  it includes the 4,096 sweep, whose speeds look normal.
+- The main analysis uses the repeat of each such stage in place of the original. Rounds are not
+  mixed between the two. The original files and their analysis are published next to it.
+- A stage counts as draining if the battery charge at its end is more than 2 percentage points below
+  its start. A repeat that drains is repeated once more. If that drains too, the stage is reported
+  as not measured.
+- The Windows power mode changed at 17:38. It stays as it is until the last repeat is done.
+- Quality runs do not depend on speed and are kept.
+
 ## Predictions
 
 Speed gain of the best compressed setting over the best f16 setting, from the speed model with
