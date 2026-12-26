@@ -76,11 +76,16 @@ only checks for mains power and did not notice.
 - Every timed stage that ran, even partly, while the battery was draining is repeated in full with
   the same commit and command, in a separate folder. The battery decides this, not the speeds, so
   it includes the 4,096 sweep, whose speeds look normal.
-- The main analysis uses the repeat of each such stage in place of the original. Rounds are not
-  mixed between the two. The original files and their analysis are published next to it.
+- A sweep is also repeated in full if the medians of any setting's two rounds differ by more than
+  20%. This applies to every sweep of this test. The 20% was chosen after hearing of the slow runs.
+- The main analysis uses the repeat, whatever it shows. The original is published next to it, with
+  the verdict under both. If the two verdicts differ, that context is called unresolved. Runs are
+  not pooled, mixed or dropped one by one.
 - A stage counts as draining if the battery charge at its end is more than 2 percentage points below
-  its start. A repeat that drains is repeated once more. If that drains too, the stage is reported
-  as not measured.
+  its start. There is no third run: if the repeat drains too, or its rounds differ by more than 20%,
+  both are reported and the context is called unresolved.
+- During the repeats, a separate logger records time, battery charge, mains state, GPU clock, power,
+  temperature and throttle reason about every 30 seconds.
 - The Windows power mode changed at 17:38. It stays as it is until the last repeat is done.
 - Quality runs do not depend on speed and are kept.
 
