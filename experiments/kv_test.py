@@ -41,7 +41,7 @@ CASES = [
 PROMPT, GEN = 512, 64
 MAX_LOSS = 0.01  # nats per token against the same file with an f16 cache
 MIN_GAIN = 0.05
-SCORED = 32768  # tokens of text per quality measurement
+SCORED = 16384  # tokens of text per quality measurement
 
 
 def read(path: Path) -> list[dict]:
@@ -112,7 +112,7 @@ def run(out: Path, models: Path, text: str) -> None:
             stage(f"{name} quality {ctx}", HERE / "quality.py", folder, text, path, path,
                   "--context", ctx, "--chunks", SCORED // ctx)  # fmt: skip
             (folder / "reference.kld").unlink(missing_ok=True)  # several GB each
-        for ctx in contexts:
+        for ctx in contexts[-1:]:  # the server comparison is decided at the longest context
             chosen = picks(out, path, ctx, losses(out, name, scored, ctx))
             servers = {k: ["--fit", "off", *c.args()] for k, c in chosen.items()}
             for kv in KV_ORDER[:2]:

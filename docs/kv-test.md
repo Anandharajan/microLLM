@@ -131,6 +131,19 @@ battery is still logged and reported.
 The runs restarted at 20:08 IST in a new power mode, after the clock had held 1,518 MHz in two
 3-minute checks.
 
+### Third amendment, 26 December 2026, 15:07 UTC, to save time
+
+Two parts are shortened so that the test ends about three hours sooner. By then the original
+Qwen3-4B sweeps at 4,096 and 16,384 and part of the one at 32,768 had been seen. No quality or
+server result and no Qwen3-8B result existed.
+
+9. Quality loss is measured on 16,384 tokens of text per setting instead of 32,768. In test 1 the
+   standard error for q8_0 was 0.0002, so the 0.01 limit can still be judged.
+10. The server runs are done only at the longest context of each model, where the planner is judged
+    against automatic fit. There is no server comparison at the shorter contexts.
+
+The sweeps, their two rounds, the repeats and all other rules stay the same.
+
 ## Predictions
 
 Speed gain of the best compressed setting over the best f16 setting, from the speed model with
