@@ -144,6 +144,15 @@ server result and no Qwen3-8B result existed.
 
 The sweeps, their two rounds, the repeats and all other rules stay the same.
 
+### Fourth amendment, 26 December 2026, 15:09 UTC, before any quality run
+
+11. A loss within two printed standard errors of 0.01 is borderline. The verdict is then given both
+    with and without that KV precision.
+
+llama-perplexity scores only the second half of each chunk. At a context of 16,384 the quality
+result therefore rests on about 8,200 tokens of one passage, and the printed error does not show how
+much the loss varies between passages.
+
 ## Predictions
 
 Speed gain of the best compressed setting over the best f16 setting, from the speed model with
