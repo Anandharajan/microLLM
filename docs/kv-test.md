@@ -106,6 +106,21 @@ normal in the first five runs. From here on the clock log decides, never the mea
 - After three stops during the same run, the sweep is reported as incomplete.
 - The full repeats of the 4,096 and 16,384 sweeps stay as decided, because those had no clock log.
 
+### Addition, 26 December 2026, 14:25 UTC, before any run in the new power mode
+
+The Windows power mode was changed at about 14:23 UTC, while the test was stopped, to deal with the
+low GPU clock. Settings are only comparable within one mode, so:
+
+- The first mode that passes the 3-minute clock check is used for everything that follows and is not
+  changed again. If the new mode fails, "Best performance" while plugged in is tried next. The mode
+  is recorded in the run notes.
+- The Qwen3-4B sweep at 32,768 starts again from its first run in that mode. The five runs already
+  recorded are set aside because of the mode, not their speed, and are published.
+- The repeats of the 4,096 and 16,384 sweeps, all Qwen3-8B sweeps and all server runs use the same
+  mode. The main analysis therefore rests on one mode throughout. This replaces the earlier decision
+  to keep the mode set at 17:38.
+- If the mode changes again during a sweep, that sweep starts again.
+
 ## Predictions
 
 Speed gain of the best compressed setting over the best f16 setting, from the speed model with
