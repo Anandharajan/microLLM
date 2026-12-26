@@ -62,8 +62,7 @@ Useful options:
 | `--json` | Machine-readable output for `plan`, `bench` and `doctor`. |
 
 If the model still runs out of GPU memory while loading, or a Windows driver spills it into slow
-shared memory, `run` moves two layers off the GPU and
-tries again.
+shared memory, `run` moves two layers off the GPU and tries again.
 
 ## How it decides
 
@@ -78,7 +77,9 @@ one. [docs/method.md](docs/method.md) gives the formulas and their limits.
 - Quality loss is measured only for three `olmoe-7b` files. Other files are ranked by model and bits
   per weight, and `--max-loss` finds no plan for them.
 - Only one NVIDIA GPU is used. Other machines get CPU plans.
-- Predicted speeds are too high for a compressed KV cache, by about 18% in the test.
+- Predicted speeds for a compressed KV cache were about 18% too high in the first test. That is
+  corrected, but the correction is not checked on new models yet. A [second test](docs/kv-test.md)
+  is under way.
 - There is no speculative decoding.
 - Speeds for GPUs other than the test machine are estimates from published memory bandwidth.
 
