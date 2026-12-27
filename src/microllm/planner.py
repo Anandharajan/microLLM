@@ -22,6 +22,11 @@ RAM_RESERVE_MIB = 1024
 HYBRID_MIB = 150
 
 
+# Reading the cache of a layer in RAM costs far more than its bytes, most of all for f16. Measured
+# on one laptop with Qwen3-4B, relative to copying the same number of f16 bytes (docs/method.md).
+KV_RAM_COST = {"f16": 8.0, "q8_0": 3.0, "q4_0": 3.0}
+
+
 @dataclass(frozen=True)
 class Speed:
     """Seconds per generated token = gpu_s*GB_gpu + cpu_s*GB_cpu + fixed."""
@@ -129,7 +134,7 @@ def estimate_memory(m: ModelInfo, c: Config) -> Memory:
 
 
 def active_bytes(m: ModelInfo, c: Config, depth: int = 0) -> tuple[float, float]:
-    """Bytes read per generated token on the GPU and on the CPU."""
+    """Bytes read per generated token on the GPU and on the CPU, with a surcharge for KV in RAM."""
     on = _on_gpu(m, c)
     gpu = cpu = 0.0
     # A compressed cache saves space but not time: decoding it costs about what the smaller read
@@ -144,7 +149,7 @@ def active_bytes(m: ModelInfo, c: Config, depth: int = 0) -> tuple[float, float]
             else:
                 cpu += expert
         else:
-            cpu += m.layer_dense[i] + expert + kv_layer
+            cpu += m.layer_dense[i] + expert + kv_layer * KV_RAM_COST[c.kv_type]
     if c.gpu_layers >= 1:
         gpu += m.output
     else:

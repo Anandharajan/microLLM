@@ -189,3 +189,11 @@ def test_hybrid_allowance_covers_granite():
     plain = estimate_memory(m, cfg(m)).vram
     m.recurrent = True
     assert estimate_memory(m, cfg(m)).vram - plain >= 129 * MIB
+
+
+def test_f16_cache_in_ram_is_the_slowest():
+    m = model(moe=False)
+    speed = {k: predict_speed(m, cfg(m, ngl=8, kv=k), PRIOR, 4000) for k in ("f16", "q8_0")}
+    full = {k: predict_speed(m, cfg(m, ngl=99, kv=k), PRIOR, 4000) for k in ("f16", "q8_0")}
+    assert speed["f16"] < speed["q8_0"]
+    assert full["f16"] == full["q8_0"]

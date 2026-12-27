@@ -61,9 +61,11 @@ Time per generated token is linear in the bytes read on each side:
 ```
 
 An expert tensor counts for `experts used / experts total` of its size. The KV cache counts at half
-of the context length, and as f16 whatever its precision: in test 1 a compressed cache saved space
-but not time. The constants *a* and *b* start from memory bandwidth: a table of published
-values for the GPU, and a measured copy speed for RAM. They are guesses until calibrated.
+of the context length. On the GPU it counts as f16 whatever its precision: in both tests a compressed
+cache there saved space but not time. For a layer in RAM the f16 size is multiplied by 8 for f16 and
+by 3 for `q8_0` and `q4_0`. These factors come from Qwen3-4B on one laptop
+([results](../results/README.md#how-good-were-the-predictions)). The constants *a* and *b* start from
+memory bandwidth: a table of published values for the GPU, and a measured copy speed for RAM. They are guesses until calibrated.
 
 `microllm bench` measures up to three placements of the chosen plan with llama-bench. All stored
 measurements for the GPU are then fitted by least squares on relative error, with a weak pull to the
