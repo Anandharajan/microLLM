@@ -33,6 +33,7 @@ TEST1 = {
 FIXED_S = 0.004
 MAX_LOSS = 0.01
 MIN_GAIN = 0.05
+PROMPT = 512  # new tokens read per turn, as timed by sweep.py
 
 
 def load(path: Path) -> list[dict]:
@@ -56,9 +57,11 @@ def load(path: Path) -> list[dict]:
                 "depth": r["depth"],
                 "free": r["vram_free_mib"],
                 "speeds": [],
+                "prompt": [],
             },
         )
         s["speeds"] += gen[0]["samples_ts"]
+        s["prompt"] += [v for x in r["raw"] if not x["n_gen"] for v in x["samples_ts"]]
     return [s for k, s in found.items() if k not in bad]
 
 
@@ -114,6 +117,23 @@ def break_even(m: ModelInfo, c: Config, free_mib: float, kv: str) -> int:
     return lo
 
 
+def turn(base: dict, best: dict) -> dict:
+    """Answer lengths at which the compressed setting finishes a turn of PROMPT new tokens first.
+
+    It wins between "from" and "to" tokens. No "to" means that it keeps winning, no "from" never.
+    """
+    read_f16, read_best = PROMPT / median(base["prompt"]), PROMPT / median(best["prompt"])
+    extra = read_best - read_f16
+    saved = 1 / median(base["speeds"]) - 1 / median(best["speeds"])
+    start = 0.0 if extra <= 0 else extra / saved if saved > 0 else None
+    end = extra / saved if extra <= 0 and saved < 0 else None
+    return {
+        "read_s": {"f16": read_f16, "best": read_best},
+        "wins_from_tokens": start,
+        "wins_to_tokens": end,
+    }
+
+
 def analyse(folder: Path) -> dict:
     sweeps = {}
     for path in sorted(folder.glob("*/ctx-*/sweep.jsonl")):
@@ -158,6 +178,7 @@ def analyse(folder: Path) -> dict:
             point |= {
                 "gain": gain,
                 "pays": gain >= MIN_GAIN and clear,
+                "turn": turn(base, best),
                 "layers": {"f16": base["config"].gpu_layers, "best": best["config"].gpu_layers},
                 "predicted": {
                     k: max(speed(s, *v) for s in packed) / max(speed(s, *v) for s in f16) - 1

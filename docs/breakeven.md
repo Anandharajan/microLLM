@@ -46,6 +46,37 @@ planner's 4 ms, because one model's data cannot separate it from the cost of wei
 - M1 separates "wrong constants" from "wrong form": if M1 does as well as M2, the forecast failed only
   because test 1's constants did not carry over.
 
+## Reading the prompt
+
+Added on 27 December 2026 at about 04:50 UTC, after the first version of this page was committed and
+still before any raw test 2 file was opened. The gains above cover writing only. A
+[test on a CPU without a GPU](https://www.bigiron.cc/guides/kv-cache-quantization-q8-q4-and-turboquant-measured)
+found that q8_0 and q4_0 caches make reading a prompt 2.6 to 7 times slower in llama.cpp. It
+used one small model, did not find the cause, and says it may depend on the build. If it
+also holds for the layers left in RAM, compression can win on writing and still lose on the whole
+task. So for each point the script also reports, for the two settings compared above:
+
+- the time to read 512 new tokens with the context almost full, which the sweep measured each time;
+- the answer lengths at which the compressed setting finishes such a turn first: from the extra
+  reading time divided by the time saved per written token. If it reads faster but writes slower, it
+  wins only up to that length.
+
+This is a follow-up question on a long document that has already been read. The first reading of a
+whole document is reported from the example answers, for the setups that ran. Both are given whatever
+they show. If reading is slower, the paper says next to every speed gain that it holds for writing.
+Known beforehand: reading the list of 31,600 tokens takes about 13 minutes.
+
+## Not new
+
+That a compressed cache helps when it keeps layers out of RAM, and otherwise saves only space or even slows writing, is
+common advice for llama.cpp users
+([example](https://dev.to/woojinlim530/kv-cache-quantization-in-llamacpp-ctk-ctv-why-q4-keys-collapse-the-64k-speed-paradox--3i4j)).
+What this page adds is a length calculated from the file, a check against measured speeds at
+measured quality, and the cost of a cache in RAM. Published reports disagree on that cost:
+the CPU test above found that q8_0 wrote faster than f16, while
+[another](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7794404) measured slower writing with
+q8_0 values on a server CPU, but switched on flash attention at the same time.
+
 ## Limits
 
 One laptop, one engine build, two models of one family, five points. The cause inside llama.cpp is

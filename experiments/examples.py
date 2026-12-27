@@ -204,17 +204,18 @@ def report(out: Path) -> None:
         "Tokens/s while answering is one run: all tokens of the answers about the list, divided by"
     )
     print("their total generation time.\n")
-    print("| | Setup | Tokens/s while answering | Tokens/s, by timing round "
-          "| Peak GPU memory, MiB | Layers on the GPU | Score |")  # fmt: skip
-    print("| --- | --- | --- | --- | --- | --- | --- |")
+    print("| | Setup | Minutes to read the list | Tokens/s while answering "
+          "| Tokens/s, by timing round | Peak GPU memory, MiB | Layers on the GPU | Score |")  # fmt: skip
+    print("| --- | --- | --- | --- | --- | --- | --- | --- |")
     for r in rows:
         runs = [t for t in timed if t["label"].split()[0] == r["setup"]]
         speeds = ", ".join(f"{t['timings'][0]['predicted_per_second']:.2f}" for t in runs)
         long = [said[r["setup"], p["id"]]["timings"] for p in prompts() if "context" in p]
         once = 1000 * sum(t["predicted_n"] for t in long) / sum(t["predicted_ms"] for t in long)
+        read = long[0]["prompt_ms"] / 60000  # later questions reuse the list from the cache
         scores = [said[r["setup"], p["id"]]["score"] for p in prompts() if p["expect"]]
         memory = f"{r['vram_used_mib']}{' (spilled)' * bool(r['spilled'])}"
-        print(f"| {r['setup']} | {r['label']} | {once:.2f} | {speeds or 'not timed'} "
+        print(f"| {r['setup']} | {r['label']} | {read:.1f} | {once:.2f} | {speeds or 'not timed'} "
               f"| {memory} | {r['gpu_layers']} | {sum(scores):g} of {len(scores)} |")  # fmt: skip
     for p in prompts():
         length = said[rows[0]["setup"], p["id"]]["usage"]["prompt_tokens"]
