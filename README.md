@@ -179,6 +179,8 @@ of running each one. We did not find another system that makes these three choic
 - Predicted speeds were far too high for layers with a long, uncompressed cache in RAM. That is
   corrected with data from one laptop, and not checked on another machine.
 - Reading speed is not predicted, only writing speed.
+- The memory estimate was 20 to 175 MiB too low for the two Qwen3 models. The safety margin of 200 MiB
+  covered it, but only just. If a model still does not fit, `run` moves layers off the GPU.
 - There is no speculative decoding.
 - Speeds for GPUs other than the test machine are estimates from published memory bandwidth.
 

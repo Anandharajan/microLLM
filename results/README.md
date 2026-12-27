@@ -197,6 +197,9 @@ and 3 times for q8_0 and q4_0. The factors were chosen on Qwen3-4B. The median e
 and to 3% on Qwen3-8B, and the default now picks q8_0 at all four long contexts. This is not tested on another
 machine.
 
+The memory estimate was too low for all 41 settings, by 20 to 175 MiB. The 200 MiB margin covered it,
+and no setting overflowed. The formula is not corrected yet.
+
 # About both tests
 
 ## Files
