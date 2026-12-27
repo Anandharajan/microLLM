@@ -54,7 +54,7 @@ fastest setting measured, and with a planner that may only use a 16-bit KV cache
 
 Mean KL divergence from the Q8_0 file with an f16 KV cache, on 20 chunks of 2048 tokens of
 WikiText-2. This is not the loss from the original 16-bit model, and it is not a benchmark score.
-No task scores are reported yet: the [planned benchmark](../docs/benchmark.md) was stopped early.
+No task scores are reported: a planned benchmark was stopped after 70 of 2,100 answers.
 
 | Weights | f16 KV | q8_0 KV | q4_0 KV |
 | --- | --- | --- | --- |
@@ -209,14 +209,16 @@ and no setting overflowed. The formula is not corrected yet.
 - `p1000-olmoe`: an earlier sweep of one file, used to correct the evaluation. Not part of the test.
   It also holds the Ollama comparison (21.0 tokens per second, against 20.6 for automatic fit then).
 - `p1000-kv`, `p1000-kv-repeat`: test 2 and its repeats. `p1000-kv-set-aside` holds five runs made in
-  another power mode, not used. `p1000-kv-notes` has the run notes, clock logs and scripts.
+  another power mode, not used. `p1000-kv-notes` has the run notes and clock logs.
 - `p1000-kv-report`: the tables made by `kv_final.py` and `breakeven.py` from the two folders.
 - `p1000-examples`: the example answers, prompts and server logs.
-- `run-notes`: for test 1, scripts, stage times and power samples. The laptop was on mains power throughout, no
+- `run-notes`: for test 1, the server comparison script, stage times and power samples. The laptop was on mains power throughout, no
   run failed, and none was repeated or left out. Another GPU benchmark was paused for the test; the
   GPU was empty before the first run and before each server test, but was not watched in between.
 
-User folder names were removed from paths. The reference probabilities (2 GB) are not included.
+User folder names were removed from paths. The reference probabilities (2 GB) are not included. Early
+trial runs and the scripts that only started and watched the runs on this laptop were removed on
+27 December 2026 and are in the repository's history.
 
 The repository's history was rewritten on 27 December 2026 to take out a draft text that did not belong
 in it. No code or result changed, but commit ids did. The ids on these pages, in the notes and in the

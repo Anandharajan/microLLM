@@ -6,7 +6,7 @@ Laptop: Lenovo ThinkPad P52, Quadro P1000 4 GB, i7-8750H (6 threads used), 32 GB
 - Start to 27 Dec 00:48:26: commit 33fbbdd. From 00:48:29: commit fb9f12c (shorter quality text, server runs only at the longest context). The old version was ended a few seconds into its first quality stage; the empty partial folder was deleted.
 - The two repeats: sweep.py from 33fbbdd, with the options that kv_test.py uses.
 - Examples: examples.py from commit 59eaa1e (SHA-256 c3dae804...), taken from the project files and added to the fb9f12c clone. Setups A, C and D only; the --rest step was not run. An earlier version (691342e) was queued and cancelled before it started.
-- No code or setting was changed. My own launcher, clock logger and guard are in scripts/.
+- No code or setting was changed. The launcher, clock logger and guard only ran on this laptop. They are in the repository's history; their rules are in [docs/kv-test.md](../../docs/kv-test.md).
 
 ## Stages
 Sweep rows are kept under the name of the stage. The clock logger started on 26 Dec at 18:21, so earlier stages have no or few clock samples. Low samples without a power cap are idle gaps between runs.
@@ -75,4 +75,4 @@ Stops, removed runs or problems recorded by the guard since 26 Dec 20:08: 0.
 
 ## Not included
 - The models and any reference.kld file.
-- Paths in these files contain the Windows user folder name. Remove it before publishing.
+- The Windows user folder name, removed from the paths in these files.
