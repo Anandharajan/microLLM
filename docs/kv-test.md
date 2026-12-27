@@ -225,4 +225,7 @@ the layers, and large for dense models as soon as the cache pushes layers into R
 ```
 python experiments/kv_test.py run results/p1000-kv MODELS_FOLDER wiki.test.raw
 python experiments/kv_test.py report results/p1000-kv
+python experiments/kv_final.py results/p1000-kv results/p1000-kv-repeat results/p1000-kv-final
 ```
+
+The last command applies the rules above to the test and its repeats together.
