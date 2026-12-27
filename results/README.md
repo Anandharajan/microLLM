@@ -1,5 +1,10 @@
 # Results
 
+[Test 1](#test-1-models-slightly-too-big-for-the-gpu) used mixture-of-experts models with a short context.
+[Test 2](#test-2-long-contexts) used long contexts, and holds the comparison with the traditional setup.
+
+# Test 1: models slightly too big for the GPU
+
 One laptop: Quadro P1000 (4 GB), Core i7-8750H, 32 GB of 2400 MT/s RAM, Windows 11, mains power,
 llama.cpp b13718 with CUDA 12.4. 26 December 2026. Three repeats per setting. Do not expect the
 same numbers on another computer.
@@ -89,15 +94,121 @@ The results above come from commit 6325796, unchanged. Later code:
 - adds 150 MiB for models with recurrent layers, which puts the Granite estimate 21 to 60 MiB above
   the measured peak. This number was chosen from the same data, so it has not been tested.
 - charges a compressed KV cache as much reading time as an f16 one. On the same OLMoE data the median
-  error for q8_0 and q4_0 falls from 18% to 4%. A [second test](../docs/kv-test.md) will check it on
-  new models.
+  error for q8_0 and q4_0 falls from 18% to 4%. Test 2 checked this:
+  it holds only while the cache is on the GPU.
+
+# Test 2: long contexts
+
+Same laptop and llama.cpp build, 26 and 27 December 2026. The rules were written before the runs, and
+every deviation is dated: [docs/kv-test.md](../docs/kv-test.md). The generated tables are in
+[p1000-kv-report](p1000-kv-report/report.md).
+
+## Does choosing the KV cache precision help?
+
+**Yes, at long contexts.** A q8_0 cache stays within the quality limit of 0.01 nats per token; q4_0
+does not. Writing speed in tokens per second, best split for each format, median of six runs:
+
+| Model | Context | f16 | q8_0 | q4_0 (fails the limit) | Loss q8_0 / q4_0 | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| Qwen3-4B Q4_K_M | 4,096 | 14.2 | 12.7 | 12.7 | 0.0009 / 0.034 | no difference: f16 is chosen |
+| Qwen3-4B Q4_K_M | 16,384 | 2.3 | 7.1 | 7.4 | 0.0009 / 0.029 | helps, +201% |
+| Qwen3-4B Q4_K_M | 32,768 | 0.7 | 2.4 | 4.4 | 0.0009 / 0.029 | helps, +227% |
+| Qwen3-8B Q4_K_M | 8,192 | 2.5 | 4.0 | 4.6 | 0.0008 / 0.028 | helps, +59% |
+| Qwen3-8B Q4_K_M | 16,384 | 1.2 | 2.6 | 3.4 | 0.0008 / 0.022 | helps, +112% |
+
+- The loss at 32,768 tokens was measured at 16,384. Each loss rests on about 8,200 tokens of one text.
+- Both models are dense, so whole layers move to RAM. This says nothing about placing experts.
+- The first two rows are repeats of sweeps that ran while the laptop had a power problem. The original
+  runs give the same verdicts. All of the kept runs passed the rules.
+- When everything fits, compression costs speed: q8_0 wrote 11% slower at 4,096 tokens.
+
+## The planner against automatic fit
+
+Through llama-server at each model's longest context, three repeats:
+
+| Tokens per second | Qwen3-4B, 32,768 | Qwen3-8B, 16,384 |
+| --- | --- | --- |
+| microLLM's choice (q8_0) | 2.30 | 2.50 |
+| Automatic fit, 128 MiB margin, q8_0 | 2.05 | 2.28 |
+| microLLM with f16 only | 0.70 | 1.15 |
+| Automatic fit, 128 MiB margin, f16 | 0.60 | 1.00 |
+
+The compression itself is llama.cpp's. The planner's own gain is the first row against the second:
+12% and 10%.
+
+## Reading is a little slower
+
+With a nearly full context, 512 new tokens were read 2% to 9% slower by the best q8_0 setting than by
+the best f16 setting, at the four points where compression helps. An answer of four tokens or more makes up for that.
+This is for a text that is already in the cache; for a first reading, see the next section.
+
+## Traditional setup against microLLM, with example answers
+
+Qwen3-4B, 32,768 tokens of context, the same six prompts, one run each. [All answers](p1000-examples/report.md).
+
+| | A: llama.cpp defaults | C: automatic fit, 128 MiB, q8_0 | D: microLLM's choice, q8_0 |
+| --- | --- | --- | --- |
+| First reading of 31,608 tokens | 667 s | 707 s | 701 s |
+| Writing speed over the four answers about the list | 0.51 tokens/s | 2.23 tokens/s | 2.49 tokens/s |
+| All four questions, from start to end | 856 s | 744 s | 735 s |
+| Peak GPU memory | 2,299 MiB | 3,295 MiB | 3,667 MiB |
+| Single lookups right | 0 of 3 | 0 of 3 | 0 of 3 |
+| Five-item lookup | 2 of 5 | 3 of 5 | 3 of 5 |
+| Change from 100 rupees | wrong | wrong | wrong |
+
+- C and D gave identical answers. A differed from them in two lines.
+- **The wrong answers are not caused by the compressed cache:** the uncompressed setup makes the same
+  mistakes. The prompts arrived whole: the server read all 31,611 tokens without cutting, and every
+  answer is in the list exactly once. Most wrong bays belong to other records, often with a similar
+  number. The change question is a short prompt, and all setups gave the same wrong 64. So the mistakes
+  come from this small model, its 4-bit weights or the way we asked, with thinking switched off. This
+  test cannot tell which.
+- Compared with A, microLLM saves time on a first reading only if the answers are longer than about 22
+  tokens.
+- "Defaults" means that only the context length and one slot are set. How many layers llama.cpp put on
+  the GPU was not logged for A and C.
+- The optional second part, with repeated runs and a q4_0 cache, was not run. So there is no measure of
+  how much answers change by themselves.
+
+## When does compression pay?
+
+Planned in [docs/breakeven.md](../docs/breakeven.md) after the gains were known, but before the single
+settings were looked at; numbers in [breakeven.json](p1000-kv-report/breakeven.json).
+
+- From the file header and the free memory alone, the f16 cache of Qwen3-4B should stop fitting beside
+  the model at 8,729 tokens. Compression did not pay at 4,096 tokens and did at 16,384 and 32,768.
+  Qwen3-8B does not fit even without a cache, so its two points agree but do not test the line.
+- **The forecast was far too low, because an f16 cache in RAM costs much more than its size.** Fitted
+  on Qwen3-4B, a cached value in RAM took 2.7 times as long to use in f16 as in q8_0. With that, the
+  speeds of Qwen3-8B, which was not used for fitting, come out with a median error of 4%, against 46%
+  without it. Why llama.cpp behaves like this was not measured.
+
+## How good were the predictions?
+
+Poor at long contexts. With constants fitted at the shortest context, the frozen speed model was wrong
+by 7% at the median at 4,096 tokens, and by 26% to 36% at the longer ones, 236% at worst. These figures
+come from the frozen code, commit 264dfb3.
+
+The choices in this test did not suffer, because they compare speeds only within a quality limit. But
+the package's default mode did: it keeps the uncompressed cache as long as the predicted speed is
+above 5 tokens per second. For Qwen3-4B at 16,384 tokens it predicted 8.4, where 2.3 was measured with
+a nearly full context, and so kept f16. Later code charges a cache in RAM 8 times its f16 size for f16
+and 3 times for q8_0 and q4_0. The factors were chosen on Qwen3-4B. The median error falls to 11% there
+and to 3% on Qwen3-8B, and the default now picks q8_0 at all four long contexts. This is not tested on another
+machine.
+
+# About both tests
 
 ## Files
 
 - `p1000-olmoe-2`, `p1000-granite`: the test. `report.md` lists every setting.
 - `p1000-olmoe`: an earlier sweep of one file, used to correct the evaluation. Not part of the test.
   It also holds the Ollama comparison (21.0 tokens per second, against 20.6 for automatic fit then).
-- `run-notes`: scripts, stage times and power samples. The laptop was on mains power throughout, no
+- `p1000-kv`, `p1000-kv-repeat`: test 2 and its repeats. `p1000-kv-set-aside` holds five runs made in
+  another power mode, not used. `p1000-kv-notes` has the run notes, clock logs and scripts.
+- `p1000-kv-report`: the tables made by `kv_final.py` and `breakeven.py` from the two folders.
+- `p1000-examples`: the example answers, prompts and server logs.
+- `run-notes`: for test 1, scripts, stage times and power samples. The laptop was on mains power throughout, no
   run failed, and none was repeated or left out. Another GPU benchmark was paused for the test; the
   GPU was empty before the first run and before each server test, but was not watched in between.
 

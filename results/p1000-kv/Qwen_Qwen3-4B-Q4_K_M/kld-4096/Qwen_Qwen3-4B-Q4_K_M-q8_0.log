@@ -1,0 +1,54 @@
+1.88 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1      14.3542 ±    1.0375       0.01108 ±    0.00537       0.00074 ±    0.00004     0.761 ±  0.045 %    98.632 ±  0.257 %
+   2      14.5370 ±    0.7683       0.01363 ±    0.00415       0.00083 ±    0.00003     0.908 ±  0.051 %    98.754 ±  0.173 %
+   3      11.2300 ±    0.4669       0.01050 ±    0.00292       0.00088 ±    0.00004     1.041 ±  0.066 %    98.762 ±  0.141 %
+   4      10.7184 ±    0.3838       0.00904 ±    0.00241       0.00093 ±    0.00004     1.025 ±  0.055 %    98.730 ±  0.124 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :  10.718366 ±   0.383758
+Mean PPL(base)                :  10.621860 ±   0.375235
+Cor(ln(PPL(Q)), ln(PPL(base))):  99.78%
+Mean ln(PPL(Q)/PPL(base))     :   0.009045 ±   0.002413
+Mean PPL(Q)/PPL(base)         :   1.009086 ±   0.002435
+Mean PPL(Q)-PPL(base)         :   0.096506 ±   0.026638
+
+====== KL divergence statistics ======
+Mean    KLD:   0.000928 ±   0.000036
+Maximum KLD:   0.130573
+99.9%   KLD:   0.036588
+99.0%   KLD:   0.010689
+95.0%   KLD:   0.003294
+90.0%   KLD:   0.001948
+Median  KLD:   0.000300
+10.0%   KLD:   0.000001
+ 5.0%   KLD:  -0.000000
+ 1.0%   KLD:  -0.000002
+ 0.1%   KLD:  -0.000004
+Minimum KLD:  -0.000018
+
+====== Token probability statistics ======
+Mean    Δp: -0.041 ± 0.011 %
+Maximum Δp: 17.209%
+99.9%   Δp:  5.787%
+99.0%   Δp:  2.643%
+95.0%   Δp:  1.032%
+90.0%   Δp:  0.527%
+75.0%   Δp:  0.062%
+Median  Δp:  0.000%
+25.0%   Δp: -0.093%
+10.0%   Δp: -0.634%
+ 5.0%   Δp: -1.222%
+ 1.0%   Δp: -3.109%
+ 0.1%   Δp: -8.970%
+Minimum Δp: -23.543%
+RMS Δp    :  1.025 ± 0.055 %
+Same top p: 98.730 ± 0.124 %
+
+0.02.367.503 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.03.692.843 I cmn          init: llama threadpool init, n_threads = 6
+0.04.071.310 I 
+0.04.071.475 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CUDA : ARCHS = 500,610,700,750,800,860,890,900 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16,f8_e4m3-f8_e4m3 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.04.171.215 I kl_divergence: computing over 4 chunks, n_ctx=4096, batch_size=2048, n_seq=1
+0.32.594.286 I kl_divergence: 28.42 seconds per pass - ETA 

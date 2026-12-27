@@ -1,0 +1,51 @@
+4.03 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1       6.9425 ±    0.2294       0.00448 ±    0.00462       0.02922 ±    0.00140     5.706 ±  0.218 %    93.957 ±  0.263 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :   6.942515 ±   0.229398
+Mean PPL(base)                :   6.911476 ±   0.227752
+Cor(ln(PPL(Q)), ln(PPL(base))):  99.02%
+Mean ln(PPL(Q)/PPL(base))     :   0.004481 ±   0.004616
+Mean PPL(Q)/PPL(base)         :   1.004491 ±   0.004637
+Mean PPL(Q)-PPL(base)         :   0.031039 ±   0.032014
+
+====== KL divergence statistics ======
+Mean    KLD:   0.029222 ±   0.001402
+Maximum KLD:   6.049910
+99.9%   KLD:   1.407151
+99.0%   KLD:   0.350724
+95.0%   KLD:   0.110699
+90.0%   KLD:   0.061224
+Median  KLD:   0.005624
+10.0%   KLD:   0.000006
+ 5.0%   KLD:   0.000001
+ 1.0%   KLD:  -0.000001
+ 0.1%   KLD:  -0.000004
+Minimum KLD:  -0.000020
+
+====== Token probability statistics ======
+Mean    Δp: -0.217 ± 0.063 %
+Maximum Δp: 67.059%
+99.9%   Δp: 46.359%
+99.0%   Δp: 14.964%
+95.0%   Δp:  5.787%
+90.0%   Δp:  2.716%
+75.0%   Δp:  0.250%
+Median  Δp: -0.000%
+25.0%   Δp: -0.433%
+10.0%   Δp: -3.464%
+ 5.0%   Δp: -6.869%
+ 1.0%   Δp: -19.074%
+ 0.1%   Δp: -47.501%
+Minimum Δp: -96.392%
+RMS Δp    :  5.706 ± 0.218 %
+Same top p: 93.957 ± 0.263 %
+
+0.01.590.011 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.02.827.495 I cmn          init: llama threadpool init, n_threads = 6
+0.03.272.207 I 
+0.03.272.278 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CUDA : ARCHS = 500,610,700,750,800,860,890,900 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16,f8_e4m3-f8_e4m3 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.03.680.668 I kl_divergence: computing over 1 chunks, n_ctx=16384, batch_size=2048, n_seq=1
+4.05.770.277 I kl_divergence: 242.09 seconds per pass - ETA 

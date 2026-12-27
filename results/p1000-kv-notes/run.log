@@ -1,0 +1,126 @@
+== Qwen_Qwen3-4B-Q4_K_M sweep 4096
+Qwen_Qwen3-4B-Q4_K_M q8_0 (36, 0) 11.84 
+Qwen_Qwen3-4B-Q4_K_M q4_0 (36, 0) 12.01 
+Qwen_Qwen3-4B-Q4_K_M f16 (37, 0) 14.21 
+Qwen_Qwen3-4B-Q4_K_M f16 (36, 0) 12.79 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (37, 0) 12.71 
+Qwen_Qwen3-4B-Q4_K_M q4_0 (37, 0) 12.70 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (37, 0) 12.71 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (36, 0) 12.00 
+Qwen_Qwen3-4B-Q4_K_M q4_0 (36, 0) 12.12 
+Qwen_Qwen3-4B-Q4_K_M q4_0 (37, 0) 12.70 
+Qwen_Qwen3-4B-Q4_K_M f16 (37, 0) 14.22 
+Qwen_Qwen3-4B-Q4_K_M f16 (36, 0) 12.79 
+== Qwen_Qwen3-4B-Q4_K_M sweep 16384
+Qwen_Qwen3-4B-Q4_K_M q4_0 (37, 0) 7.39 
+Qwen_Qwen3-4B-Q4_K_M q4_0 (36, 0) 6.96 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (37, 0) 7.08 
+Qwen_Qwen3-4B-Q4_K_M f16 (28, 0) 2.31 
+Qwen_Qwen3-4B-Q4_K_M f16 (26, 0) 1.10 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (35, 0) 0.80 
+Qwen_Qwen3-4B-Q4_K_M f16 (27, 0) 0.67 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (36, 0) 0.70 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (36, 0) 6.56 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (37, 0) 7.08 
+Qwen_Qwen3-4B-Q4_K_M f16 (26, 0) 2.05 
+Qwen_Qwen3-4B-Q4_K_M q4_0 (36, 0) 7.01 
+Qwen_Qwen3-4B-Q4_K_M f16 (27, 0) 2.20 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (35, 0) 6.15 
+Qwen_Qwen3-4B-Q4_K_M f16 (28, 0) 2.39 
+Qwen_Qwen3-4B-Q4_K_M q4_0 (37, 0) 7.38 
+== Qwen_Qwen3-4B-Q4_K_M sweep 32768
+Qwen_Qwen3-4B-Q4_K_M q4_0 (36, 0) 4.31 
+Qwen_Qwen3-4B-Q4_K_M q4_0 (34, 0) 3.96 
+Qwen_Qwen3-4B-Q4_K_M f16 (19, 0) 0.72 
+Qwen_Qwen3-4B-Q4_K_M f16 (17, 0) 0.65 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (26, 0) 2.35 
+== Qwen_Qwen3-4B-Q4_K_M sweep 32768
+Qwen_Qwen3-4B-Q4_K_M q4_0 (36, 0) 4.33 
+Qwen_Qwen3-4B-Q4_K_M q4_0 (34, 0) 3.94 
+Qwen_Qwen3-4B-Q4_K_M f16 (19, 0) 0.74 
+Qwen_Qwen3-4B-Q4_K_M f16 (17, 0) 0.67 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (26, 0) 2.31 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (27, 0) 2.46 
+Qwen_Qwen3-4B-Q4_K_M f16 (18, 0) 0.69 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (25, 0) 2.00 
+Qwen_Qwen3-4B-Q4_K_M q4_0 (35, 0) 4.08 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (25, 0) 2.21 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (27, 0) 2.40 
+Qwen_Qwen3-4B-Q4_K_M q8_0 (26, 0) 2.36 
+Qwen_Qwen3-4B-Q4_K_M f16 (18, 0) 0.71 
+Qwen_Qwen3-4B-Q4_K_M f16 (17, 0) 0.68 
+Qwen_Qwen3-4B-Q4_K_M q4_0 (34, 0) 3.99 
+Qwen_Qwen3-4B-Q4_K_M f16 (19, 0) 0.74 
+Qwen_Qwen3-4B-Q4_K_M q4_0 (35, 0) 4.16 
+Qwen_Qwen3-4B-Q4_K_M q4_0 (36, 0) 4.36 
+== Qwen_Qwen3-4B-Q4_K_M quality 4096
+== Qwen_Qwen3-4B-Q4_K_M quality 4096
+Qwen_Qwen3-4B-Q4_K_M f16 0.0
+Qwen_Qwen3-4B-Q4_K_M q8_0 0.000928
+Qwen_Qwen3-4B-Q4_K_M q4_0 0.033881
+== Qwen_Qwen3-4B-Q4_K_M quality 16384
+Qwen_Qwen3-4B-Q4_K_M f16 0.0
+Qwen_Qwen3-4B-Q4_K_M q8_0 0.000876
+Qwen_Qwen3-4B-Q4_K_M q4_0 0.029222
+== Qwen_Qwen3-4B-Q4_K_M server 32768 joint
+joint 32768 [2.29, 2.3, 2.3] 
+== Qwen_Qwen3-4B-Q4_K_M server 32768 f16 only
+f16 only 32768 [0.7, 0.68, 0.7] 
+== Qwen_Qwen3-4B-Q4_K_M server 32768 auto-fit f16
+auto-fit f16 32768 [0.6, 0.61, 0.6] 
+== Qwen_Qwen3-4B-Q4_K_M server 32768 auto-fit q8_0
+auto-fit q8_0 32768 [1.95, 2.05, 2.06] 
+== Qwen_Qwen3-8B-Q4_K_M sweep 8192
+Qwen_Qwen3-8B-Q4_K_M q4_0 (27, 0) 4.61 
+Qwen_Qwen3-8B-Q4_K_M q4_0 (25, 0) 4.34 
+Qwen_Qwen3-8B-Q4_K_M f16 (23, 0) 2.52 
+Qwen_Qwen3-8B-Q4_K_M f16 (21, 0) 2.30 
+Qwen_Qwen3-8B-Q4_K_M q8_0 (24, 0) 3.88 
+Qwen_Qwen3-8B-Q4_K_M q8_0 (25, 0) 3.99 
+Qwen_Qwen3-8B-Q4_K_M f16 (22, 0) 2.41 
+Qwen_Qwen3-8B-Q4_K_M q8_0 (23, 0) 3.75 
+Qwen_Qwen3-8B-Q4_K_M q4_0 (26, 0) 4.47 
+Qwen_Qwen3-8B-Q4_K_M q8_0 (23, 0) 3.75 
+Qwen_Qwen3-8B-Q4_K_M q8_0 (25, 0) 4.02 
+Qwen_Qwen3-8B-Q4_K_M q8_0 (24, 0) 3.88 
+Qwen_Qwen3-8B-Q4_K_M f16 (22, 0) 2.32 
+Qwen_Qwen3-8B-Q4_K_M f16 (21, 0) 2.29 
+Qwen_Qwen3-8B-Q4_K_M q4_0 (25, 0) 4.34 
+Qwen_Qwen3-8B-Q4_K_M f16 (23, 0) 2.52 
+Qwen_Qwen3-8B-Q4_K_M q4_0 (26, 0) 4.47 
+Qwen_Qwen3-8B-Q4_K_M q4_0 (27, 0) 4.62 
+== Qwen_Qwen3-8B-Q4_K_M sweep 16384
+Qwen_Qwen3-8B-Q4_K_M q4_0 (25, 0) 3.39 
+Qwen_Qwen3-8B-Q4_K_M q4_0 (23, 0) 3.19 
+Qwen_Qwen3-8B-Q4_K_M f16 (19, 0) 1.25 
+Qwen_Qwen3-8B-Q4_K_M f16 (17, 0) 1.14 
+Qwen_Qwen3-8B-Q4_K_M q8_0 (21, 0) 2.54 
+Qwen_Qwen3-8B-Q4_K_M q8_0 (22, 0) 2.64 
+Qwen_Qwen3-8B-Q4_K_M f16 (18, 0) 1.12 
+Qwen_Qwen3-8B-Q4_K_M q8_0 (20, 0) 2.48 
+Qwen_Qwen3-8B-Q4_K_M q4_0 (24, 0) 3.28 
+Qwen_Qwen3-8B-Q4_K_M q8_0 (20, 0) 2.47 
+Qwen_Qwen3-8B-Q4_K_M q8_0 (22, 0) 2.64 
+Qwen_Qwen3-8B-Q4_K_M q8_0 (21, 0) 2.55 
+Qwen_Qwen3-8B-Q4_K_M f16 (18, 0) 1.18 
+Qwen_Qwen3-8B-Q4_K_M f16 (17, 0) 1.14 
+Qwen_Qwen3-8B-Q4_K_M q4_0 (23, 0) 3.20 
+Qwen_Qwen3-8B-Q4_K_M f16 (19, 0) 1.20 
+Qwen_Qwen3-8B-Q4_K_M q4_0 (24, 0) 3.28 
+Qwen_Qwen3-8B-Q4_K_M q4_0 (25, 0) 3.39 
+== Qwen_Qwen3-8B-Q4_K_M quality 8192
+Qwen_Qwen3-8B-Q4_K_M f16 0.0
+Qwen_Qwen3-8B-Q4_K_M q8_0 0.00084
+Qwen_Qwen3-8B-Q4_K_M q4_0 0.027955
+== Qwen_Qwen3-8B-Q4_K_M quality 16384
+Qwen_Qwen3-8B-Q4_K_M f16 0.0
+Qwen_Qwen3-8B-Q4_K_M q8_0 0.000773
+Qwen_Qwen3-8B-Q4_K_M q4_0 0.021928
+== Qwen_Qwen3-8B-Q4_K_M server 16384 joint
+joint 16384 [2.49, 2.5, 2.5] 
+== Qwen_Qwen3-8B-Q4_K_M server 16384 f16 only
+f16 only 16384 [1.15, 1.03, 1.15] 
+== Qwen_Qwen3-8B-Q4_K_M server 16384 auto-fit f16
+auto-fit f16 16384 [1.0, 1.0, 1.01] 
+== Qwen_Qwen3-8B-Q4_K_M server 16384 auto-fit q8_0
+auto-fit q8_0 16384 [2.28, 2.28, 2.28] 

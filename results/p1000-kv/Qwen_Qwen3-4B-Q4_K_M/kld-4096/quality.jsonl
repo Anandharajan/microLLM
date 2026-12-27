@@ -1,0 +1,3 @@
+{"file": "Qwen_Qwen3-4B-Q4_K_M", "kv": "f16", "kld": 0.0, "stderr": 0.0, "reference": "Qwen_Qwen3-4B-Q4_K_M", "context": 4096, "chunks": 4}
+{"file": "Qwen_Qwen3-4B-Q4_K_M", "kv": "q8_0", "kld": 0.000928, "stderr": 3.6e-05, "reference": "Qwen_Qwen3-4B-Q4_K_M", "context": 4096, "chunks": 4}
+{"file": "Qwen_Qwen3-4B-Q4_K_M", "kv": "q4_0", "kld": 0.033881, "stderr": 0.001261, "reference": "Qwen_Qwen3-4B-Q4_K_M", "context": 4096, "chunks": 4}

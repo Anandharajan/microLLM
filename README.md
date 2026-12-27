@@ -94,8 +94,40 @@ microLLM wrote answers 25% and 22% faster than llama.cpp's defaults, and read pr
 faster. Both files kept an uncompressed KV cache. "Defaults" means that we set only the
 context length and one chat at a time; llama.cpp picked everything else, including how much GPU
 memory to leave free. If you already know which margin to set (`-fitt 128`), the writing lead shrinks
-to 3%, which is within normal variation, and 8%. [All results](results/README.md), including where the
-planner was wrong. A [second test](docs/kv-test.md) with long conversations is under way.
+to 3%, which is within normal variation, and 8%.
+
+### Long conversations
+
+The model's memory of the conversation (the KV cache) grows with its length. Compressing it helps
+once it no longer fits on the GPU beside the model, and not before:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/long-context-dark.svg">
+  <img alt="Writing speed with an uncompressed and a q8_0 cache. Qwen3-4B: 14.2 and 12.7 tokens per second at 4,096 tokens, 2.3 and 7.1 at 16,384, 0.7 and 2.4 at 32,768. Qwen3-8B: 2.5 and 4.0 at 8,192, 1.2 and 2.6 at 16,384" src="docs/figures/long-context-light.svg" width="860">
+</picture>
+
+That advice is common among llama.cpp users, and the compression is llama.cpp's own. microLLM
+calculates where the line is for your model and your GPU, and then picks the split. A whole job, with
+Qwen3-4B, a 31,600-token list and four questions about it:
+
+| | Traditional: llama.cpp defaults | llama.cpp, q8_0 cache, 128 MiB margin | microLLM |
+| --- | --- | --- | --- |
+| Reading the list once | 11.1 min | 11.8 min | 11.7 min |
+| Writing the answers | 0.51 tokens/s | 2.23 tokens/s | 2.49 tokens/s |
+| The whole job | 14.3 min | 12.4 min | 12.3 min |
+| GPU memory used | 2.2 GB | 3.2 GB | 3.6 GB |
+| Quality loss of the cache, nats per token | reference | 0.0009 | 0.0009 |
+| Facts found in the list | 2 of 8 | 3 of 8 | 3 of 8 |
+
+- **Writing is almost five times faster than with the defaults, but reading is not.** The first
+  reading takes minutes and was about 5% slower. The longer the answers, the more you gain.
+- Most of the gain is compression. Against automatic fit with the same compression, microLLM wrote
+  12% faster here, and 10% faster with Qwen3-8B, in three repeats each.
+- This 4 GB laptop is too slow for comfortable chats at 32,768 tokens, and this small model found few
+  of the facts, with any settings. [Read every answer](results/p1000-examples/report.md), wrong ones
+  included.
+
+[All results](results/README.md), including where the planner was wrong.
 
 ## Use
 
@@ -141,11 +173,12 @@ of running each one. We did not find another system that makes these three choic
 
 ## What it does not do yet
 
-- Quality loss is measured only for three `olmoe-7b` files. Other files are ranked by model and bits
-  per weight, and `--max-loss` finds no plan for them.
+- `--max-loss` works only for three `olmoe-7b` files, the ones with quality data in the package. Other
+  files are ranked by model and bits per weight.
 - Only one NVIDIA GPU is used. Other machines get CPU plans.
-- Predicted speeds for a compressed KV cache were about 18% too high in the first test. That is
-  corrected, but the correction is not checked on new models yet.
+- Predicted speeds were far too high for layers with a long, uncompressed cache in RAM. That is
+  corrected with data from one laptop, and not checked on another machine.
+- Reading speed is not predicted, only writing speed.
 - There is no speculative decoding.
 - Speeds for GPUs other than the test machine are estimates from published memory bandwidth.
 
@@ -166,7 +199,7 @@ We have measured microLLM only against llama.cpp and Ollama's defaults.
 One GPU is not enough to trust a planner. If you have another one, run `microllm demo` and
 [post the output](https://github.com/Anandharajan/microLLM/issues/new?template=gpu-result.yml). It
 takes a few minutes after the model download, and a result with no gain is as useful as a good one.
-To follow new GPU results and the long-conversation test, watch or star the repository.
+To follow new GPU results, watch or star the repository.
 
 ## Reproduce the measurements
 

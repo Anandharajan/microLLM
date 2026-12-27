@@ -1,0 +1,191 @@
+{
+  "constants_s_per_gb": {
+    "M0 OLMoE": [
+      0.0199,
+      0.0644
+    ],
+    "M0 Granite": [
+      0.0343,
+      0.1187
+    ],
+    "M1": [
+      0.02346749129460547,
+      0.2102419272517466
+    ],
+    "M2": [
+      0.02539145205198713,
+      0.04179160643787392,
+      0.513391803146265,
+      0.1909628524283608,
+      0.2077973787764187
+    ]
+  },
+  "points": [
+    {
+      "model": "Qwen_Qwen3-4B-Q4_K_M",
+      "ctx": 16384,
+      "c_star": 8729,
+      "beyond": true,
+      "gain": 2.0122202412523134,
+      "pays": true,
+      "turn": {
+        "read_s": {
+          "f16": 10.194014799240627,
+          "best": 11.153359786256315
+        },
+        "wins_from_tokens": 3.371018175436098,
+        "wins_to_tokens": null
+      },
+      "layers": {
+        "f16": 28,
+        "best": 37
+      },
+      "predicted": {
+        "M0 OLMoE": 0.5027448570356197,
+        "M0 Granite": 0.560675108160614,
+        "M1": 1.8002852412565744,
+        "M2": 2.319932336926222
+      },
+      "rule_agrees": true
+    },
+    {
+      "model": "Qwen_Qwen3-4B-Q4_K_M",
+      "ctx": 32768,
+      "c_star": 8729,
+      "beyond": true,
+      "gain": 2.2717035745798095,
+      "pays": true,
+      "turn": {
+        "read_s": {
+          "f16": 20.308232965577147,
+          "best": 20.708665079811276
+        },
+        "wins_from_tokens": 0.4287615224999326,
+        "wins_to_tokens": null
+      },
+      "layers": {
+        "f16": 19,
+        "best": 27
+      },
+      "predicted": {
+        "M0 OLMoE": 0.28984831788297805,
+        "M0 Granite": 0.3093073535372737,
+        "M1": 0.5326646128660613,
+        "M2": 2.277243585191118
+      },
+      "rule_agrees": true
+    },
+    {
+      "model": "Qwen_Qwen3-4B-Q4_K_M",
+      "ctx": 4096,
+      "c_star": 8729,
+      "beyond": false,
+      "gain": -0.10514395042450064,
+      "pays": false,
+      "turn": {
+        "read_s": {
+          "f16": 3.889897662262675,
+          "best": 4.214355973149943
+        },
+        "wins_from_tokens": null,
+        "wins_to_tokens": null
+      },
+      "layers": {
+        "f16": 37,
+        "best": 37
+      },
+      "predicted": {
+        "M0 OLMoE": 0.0,
+        "M0 Granite": 0.0,
+        "M1": 0.0,
+        "M2": 0.0
+      },
+      "rule_agrees": true
+    },
+    {
+      "model": "Qwen_Qwen3-8B-Q4_K_M",
+      "ctx": 16384,
+      "c_star": 0,
+      "beyond": true,
+      "gain": 1.1224368379796195,
+      "pays": true,
+      "turn": {
+        "read_s": {
+          "f16": 12.141548640300691,
+          "best": 13.151253543068428
+        },
+        "wins_from_tokens": 2.374797646351892,
+        "wins_to_tokens": null
+      },
+      "layers": {
+        "f16": 19,
+        "best": 22
+      },
+      "predicted": {
+        "M0 OLMoE": 0.09020836670434518,
+        "M0 Granite": 0.09538141941281131,
+        "M1": 0.148357373289298,
+        "M2": 1.114794593133558
+      },
+      "rule_agrees": true
+    },
+    {
+      "model": "Qwen_Qwen3-8B-Q4_K_M",
+      "ctx": 8192,
+      "c_star": 0,
+      "beyond": true,
+      "gain": 0.5896800199764565,
+      "pays": true,
+      "turn": {
+        "read_s": {
+          "f16": 7.859511236644971,
+          "best": 8.375236780375774
+        },
+        "wins_from_tokens": 3.507712834168729,
+        "wins_to_tokens": null
+      },
+      "layers": {
+        "f16": 23,
+        "best": 25
+      },
+      "predicted": {
+        "M0 OLMoE": 0.06607946626263916,
+        "M0 Granite": 0.07038511940978509,
+        "M1": 0.1169169286363474,
+        "M2": 0.6568811396105523
+      },
+      "rule_agrees": true
+    }
+  ],
+  "median_error": {
+    "M0 OLMoE": {
+      "4B (fitted)": 0.46201574546537905,
+      "8B (held out)": 0.3515029935666697
+    },
+    "M0 Granite": {
+      "4B (fitted)": 0.27037388753258995,
+      "8B (held out)": 0.30257443068291456
+    },
+    "M1": {
+      "4B (fitted)": 0.12205806955250209,
+      "8B (held out)": 0.4611693845586833
+    },
+    "M2": {
+      "4B (fitted)": 0.022788209208169707,
+      "8B (held out)": 0.04085001153676754
+    }
+  },
+  "measured_in_ram": {
+    "4B": {
+      "f16": true,
+      "q8_0": true,
+      "q4_0": true
+    },
+    "8B": {
+      "f16": true,
+      "q8_0": true,
+      "q4_0": true
+    }
+  },
+  "explanation_supported": true
+}

@@ -109,7 +109,37 @@ def speeds(c: dict) -> list[str]:
     return out
 
 
+def long_context(c: dict) -> list[str]:
+    """The fastest measured setting with an f16 and with a q8_0 cache, test 2."""
+    data = json.loads((RESULTS / "p1000-kv-report/summary.json").read_text("utf-8"))
+    out = [text(40, 40, "Compress the conversation memory only when it no longer fits", c["ink"],
+                20, BOLD),
+           text(40, 64, "Writing speed in tokens per second, best split for each cache format",
+                c["muted"])]  # fmt: skip
+    for x, color, label in ((40, c["other"], "uncompressed (f16)"), (210, c["main"], "q8_0")):
+        out.append(f'<rect x="{x}" y="80" width="14" height="14" rx="3" fill="{color}"/>')
+        out.append(text(x + 22, 92, label, c["ink"], 14))
+    y, left, scale = 130, 330, 30
+    for r in data:
+        name = r["model"].removeprefix("Qwen_").removesuffix("-Q4_K_M")
+        fits = r["best"]["f16"]["place"][0] == 37
+        out.append(text(40, y + 14, f"{name}, {r['ctx']:,} tokens", c["ink"], 15, BOLD))
+        why = "all layers fit on the GPU" if fits else "f16 pushes more layers into RAM"
+        out.append(text(40, y + 33, why, c["muted"], 13))
+        for i, (kv, color) in enumerate((("f16", c["other"]), ("q8_0", c["main"]))):
+            v, top = r["best"][kv]["tps"], y + i * 20
+            out.append(f'<path d="M{left} {top}h{v * scale - 4:.1f}q4 0 4 4v10q0 4-4 4'
+                       f'h{-(v * scale - 4):.1f}z" fill="{color}"/>')  # fmt: skip
+            out.append(text(left + v * scale + 8, top + 14, f"{v:.1f}", c["ink"], 15, BOLD))
+        y += 60
+    note = ("Quadro P1000 with 4 GB, context almost full, median of 6 runs, December 2026. "
+            "q8_0 lost less than 0.001 nats per token.")  # fmt: skip
+    out.append(text(40, y + 10, note, c["muted"], 13))
+    return out
+
+
 def main() -> None:
+    page("long-context", 460, "Writing speed with and without cache compression", long_context)
     page("sweet-spot", 424, "Generation speed by number of expert layers on the GPU", sweet_spot)
     page("speed", 408, "Generation speed of microLLM and llama.cpp on two models", speeds)
 

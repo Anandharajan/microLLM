@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 460" role="img" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<title>Writing speed with and without cache compression</title>
+<rect width="860" height="460" rx="8" fill="#ffffff"/>
+<text x="40" y="40" fill="#191919" font-size="20" font-weight="600">Compress the conversation memory only when it no longer fits</text>
+<text x="40" y="64" fill="#666666" font-size="15" >Writing speed in tokens per second, best split for each cache format</text>
+<rect x="40" y="80" width="14" height="14" rx="3" fill="#b4b9c1"/>
+<text x="62" y="92" fill="#191919" font-size="14" >uncompressed (f16)</text>
+<rect x="210" y="80" width="14" height="14" rx="3" fill="#257de0"/>
+<text x="232" y="92" fill="#191919" font-size="14" >q8_0</text>
+<text x="40" y="144" fill="#191919" font-size="15" font-weight="600">Qwen3-4B, 4,096 tokens</text>
+<text x="40" y="163" fill="#666666" font-size="13" >all layers fit on the GPU</text>
+<path d="M330 130h422.5q4 0 4 4v10q0 4-4 4h-422.5z" fill="#b4b9c1"/>
+<text x="764.501" y="144" fill="#191919" font-size="15" font-weight="600">14.2</text>
+<path d="M330 150h377.7q4 0 4 4v10q0 4-4 4h-377.7z" fill="#257de0"/>
+<text x="719.657" y="164" fill="#191919" font-size="15" font-weight="600">12.7</text>
+<text x="40" y="204" fill="#191919" font-size="15" font-weight="600">Qwen3-4B, 16,384 tokens</text>
+<text x="40" y="223" fill="#666666" font-size="13" >f16 pushes more layers into RAM</text>
+<path d="M330 190h66.4q4 0 4 4v10q0 4-4 4h-66.4z" fill="#b4b9c1"/>
+<text x="408.42" y="204" fill="#191919" font-size="15" font-weight="600">2.3</text>
+<path d="M330 210h208.1q4 0 4 4v10q0 4-4 4h-208.1z" fill="#257de0"/>
+<text x="550.121" y="224" fill="#191919" font-size="15" font-weight="600">7.1</text>
+<text x="40" y="264" fill="#191919" font-size="15" font-weight="600">Qwen3-4B, 32,768 tokens</text>
+<text x="40" y="283" fill="#666666" font-size="13" >f16 pushes more layers into RAM</text>
+<path d="M330 250h18.3q4 0 4 4v10q0 4-4 4h-18.3z" fill="#b4b9c1"/>
+<text x="360.304" y="264" fill="#191919" font-size="15" font-weight="600">0.7</text>
+<path d="M330 270h69.0q4 0 4 4v10q0 4-4 4h-69.0z" fill="#257de0"/>
+<text x="410.973" y="284" fill="#191919" font-size="15" font-weight="600">2.4</text>
+<text x="40" y="324" fill="#191919" font-size="15" font-weight="600">Qwen3-8B, 8,192 tokens</text>
+<text x="40" y="343" fill="#666666" font-size="13" >f16 pushes more layers into RAM</text>
+<path d="M330 310h71.7q4 0 4 4v10q0 4-4 4h-71.7z" fill="#b4b9c1"/>
+<text x="413.689" y="324" fill="#191919" font-size="15" font-weight="600">2.5</text>
+<path d="M330 330h116.3q4 0 4 4v10q0 4-4 4h-116.3z" fill="#257de0"/>
+<text x="458.321" y="344" fill="#191919" font-size="15" font-weight="600">4.0</text>
+<text x="40" y="384" fill="#191919" font-size="15" font-weight="600">Qwen3-8B, 16,384 tokens</text>
+<text x="40" y="403" fill="#666666" font-size="13" >f16 pushes more layers into RAM</text>
+<path d="M330 370h33.3q4 0 4 4v10q0 4-4 4h-33.3z" fill="#b4b9c1"/>
+<text x="375.315" y="384" fill="#191919" font-size="15" font-weight="600">1.2</text>
+<path d="M330 390h75.2q4 0 4 4v10q0 4-4 4h-75.2z" fill="#257de0"/>
+<text x="417.198" y="404" fill="#191919" font-size="15" font-weight="600">2.6</text>
+<text x="40" y="440" fill="#666666" font-size="13" >Quadro P1000 with 4 GB, context almost full, median of 6 runs, December 2026. q8_0 lost less than 0.001 nats per token.</text>
+</svg>

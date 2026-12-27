@@ -3,6 +3,10 @@
 Written on 26 December 2026, before any of these runs. Rules and code do not change until all
 results are in. Both outcomes will be reported.
 
+**Outcome:** choosing the KV precision helps at the longest context of both models and hurts nowhere, so
+rule 5 passes for dense models. The planner is 12% and 10% faster than automatic fit with the same
+compression. See the [results](../results/README.md#test-2-long-contexts).
+
 ## Why
 
 The first test did not show that choosing KV precision together with the placement clearly helps

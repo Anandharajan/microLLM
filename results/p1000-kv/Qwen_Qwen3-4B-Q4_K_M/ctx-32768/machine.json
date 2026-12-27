@@ -1,0 +1,16 @@
+{
+  "os": "Windows 11",
+  "cpu": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "threads": 6,
+  "ram_total_mib": 32510,
+  "ram_free_mib": 17689,
+  "ram_gbps": 16.9,
+  "gpu": {
+    "index": 0,
+    "name": "Quadro P1000",
+    "total_mib": 4096,
+    "free_mib": 4004,
+    "driver": "573.22"
+  },
+  "on_battery": false
+}
