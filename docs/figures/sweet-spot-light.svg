@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 424" role="img" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<title>Generation speed by number of expert layers on the GPU</title>
+<rect width="860" height="424" rx="8" fill="#ffffff"/>
+<text x="40" y="40" fill="#191919" font-size="20" font-weight="600">Too much on the GPU is worse than too little</text>
+<text x="40" y="64" fill="#666666" font-size="15" >Tokens per second, by how many of the model&#x27;s 16 expert layers are on the GPU</text>
+<line x1="40" x2="820" y1="330" y2="330" stroke="#e4e4e4"/>
+<path d="M84 330v-115.4q0-4 4-4h40q4 0 4 4v115.4z" fill="#b4b9c1"/>
+<text x="108" y="200.648" fill="#191919" font-size="18" text-anchor="middle" font-weight="600">18.1</text>
+<text x="108" y="354" fill="#191919" font-size="15" text-anchor="middle">0 of 16</text>
+<text x="108" y="374" fill="#666666" font-size="13" text-anchor="middle"></text>
+<path d="M240 330v-128.6q0-4 4-4h40q4 0 4 4v128.6z" fill="#b4b9c1"/>
+<text x="264" y="187.41" fill="#191919" font-size="18" text-anchor="middle" font-weight="600">20.1</text>
+<text x="264" y="354" fill="#191919" font-size="15" text-anchor="middle">4 of 16</text>
+<text x="264" y="374" fill="#666666" font-size="13" text-anchor="middle"></text>
+<path d="M396 330v-144.9q0-4 4-4h40q4 0 4 4v144.9z" fill="#b4b9c1"/>
+<text x="420" y="171.064" fill="#191919" font-size="18" text-anchor="middle" font-weight="600">22.6</text>
+<text x="420" y="354" fill="#191919" font-size="15" text-anchor="middle">8 of 16</text>
+<text x="420" y="374" fill="#666666" font-size="13" text-anchor="middle"></text>
+<path d="M552 330v-203.4q0-4 4-4h40q4 0 4 4v203.4z" fill="#257de0"/>
+<text x="576" y="112.623" fill="#191919" font-size="18" text-anchor="middle" font-weight="600">31.4</text>
+<text x="576" y="354" fill="#191919" font-size="15" text-anchor="middle">12 of 16</text>
+<text x="576" y="374" fill="#666666" font-size="13" text-anchor="middle">fastest of these</text>
+<path d="M708 330v-39.1q0-4 4-4h40q4 0 4 4v39.1z" fill="#f47230"/>
+<text x="732" y="276.877" fill="#191919" font-size="18" text-anchor="middle" font-weight="600">6.5</text>
+<text x="732" y="354" fill="#191919" font-size="15" text-anchor="middle">16 of 16</text>
+<text x="732" y="374" fill="#666666" font-size="13" text-anchor="middle">GPU memory overflows</text>
+<text x="40" y="402" fill="#666666" font-size="13" >OLMoE-1B-7B Q4_K_M (4.2 GB), Quadro P1000 with 4 GB, 3,648 tokens of context, Windows 11, mean of 3 runs</text>
+</svg>

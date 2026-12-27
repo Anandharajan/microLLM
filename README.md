@@ -1,25 +1,28 @@
 # microLLM
 
-**Run a language model that is bigger than your GPU's memory, with the settings chosen for you.**
+**Run a private AI model that is too big for your graphics card. One command, no settings to learn.**
 
-microLLM looks at your GPU and RAM, reads the header of a model file, and works out which file,
-KV cache precision and GPU/CPU split fit together. It then runs the model with an unmodified
-[llama.cpp](https://github.com/ggml-org/llama.cpp) and shows the speed and memory you really got.
+[![CI](https://github.com/Anandharajan/microLLM/actions/workflows/ci.yml/badge.svg)](https://github.com/Anandharajan/microLLM/actions/workflows/ci.yml)
+[![Install](https://github.com/Anandharajan/microLLM/actions/workflows/install.yml/badge.svg)](https://github.com/Anandharajan/microLLM/actions/workflows/install.yml)
+[![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache_2.0-blue)](LICENSE)
 
 ![The same model answering at 22.3 tokens per second with llama.cpp's default settings, 26.9 when tuned by hand, and 27.8 with microLLM](docs/demo/before-after.gif)
 
-On a laptop with a 4 GB Quadro P1000, with models slightly too big for the card:
+**This is for you if** you have an older laptop or desktop GPU with 4 to 8 GB, you want your chats to
+stay on your own computer, and the model you want does not quite fit.
 
-| Tokens per second | microLLM's choice | llama.cpp automatic fit | Automatic fit, tuned margin |
-| --- | --- | --- | --- |
-| OLMoE-1B-7B Q4_K_M | 27.8 | 22.3 | 26.9 |
-| Granite 4.0 H Tiny Q4_K_M | 23.8 | 19.5 | 21.9 |
+- **Nothing to tune.** microLLM reads your hardware and the model file, then picks the file, the
+  memory format and the GPU/CPU split together.
+- **Measured, not promised.** `microllm demo` runs the default settings and microLLM's on *your*
+  computer and prints both speeds, even when there is no gain.
+- **Standard parts.** It runs an unmodified [llama.cpp](https://github.com/ggml-org/llama.cpp) and can
+  serve an OpenAI-compatible API to your own programs.
 
-The lead over the default is real, but a tuned automatic fit comes close. [All results](results/README.md),
-including where the planner was wrong.
+[Install](#install) · [Why it matters](#why-the-settings-matter) · [Results](#results) ·
+[How it works](#how-it-works) · [Share your GPU's result](#help-test-more-gpus)
 
-> **Early version.** Only this one GPU has been tested. The numbers in a plan are estimates until
-> you run `microllm bench` on your own machine.
+> **Early version.** Only one GPU, a 4 GB Quadro P1000, has been tested. The numbers in a plan are
+> estimates until you run `microllm bench` on your own machine.
 
 ## Install
 
@@ -66,6 +69,32 @@ different project.
 
 </details>
 
+## Why the settings matter
+
+When a model does not fit, some of it has to stay in ordinary RAM. The obvious fix, pushing everything
+onto the GPU, can be the slowest choice of all:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/sweet-spot-dark.svg">
+  <img alt="Tokens per second for OLMoE on a 4 GB GPU: 18.1 with no expert layers on the GPU, 20.1 with 4, 22.6 with 8, 31.4 with 12, and 6.5 with all 16, when the GPU memory overflows" src="docs/figures/sweet-spot-light.svg" width="860">
+</picture>
+
+Same model, same laptop, nearly five times the speed between the worst and the best split. The
+right number changes with the model, the context length and the free memory. microLLM works it out
+before anything is downloaded.
+
+## Results
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/speed-dark.svg">
+  <img alt="Tokens per second. OLMoE: microLLM 27.8, llama.cpp tuned by hand 26.9, llama.cpp defaults 22.3. Granite: 23.8, 21.9 and 19.5" src="docs/figures/speed-light.svg" width="860">
+</picture>
+
+microLLM was 25% and 22% faster than llama.cpp's automatic defaults. If you already know which
+memory margin to set (`-fitt 128`), the lead shrinks to 3%, which is within normal variation, and 8%.
+[All results](results/README.md), including where the planner was wrong. A
+[second test](docs/kv-test.md) with long conversations is under way.
+
 ## Use
 
 ```
@@ -94,13 +123,19 @@ Useful options:
 If the model still runs out of GPU memory while loading, or a Windows driver spills it into slow
 shared memory, `run` moves two layers off the GPU and tries again.
 
-## How it decides
+## How it works
+
+<img alt="Architecture of microLLM: the planner searches weight file, KV cache format and expert placement together, checks a quality limit, a memory model and a time model, and starts unmodified llama.cpp" src="docs/figures/architecture.svg" width="100%">
+
+*Blue boxes are built in this project; the dashed panel is unmodified llama.cpp. Without measured
+quality data, step 2 is skipped and files are ranked by precision, subject to a minimum speed.*
 
 A mixture-of-experts model reads only a few experts per token, so its large expert tensors can sit
-in RAM while attention and the KV cache stay on the GPU. Weights, KV cache and placement compete
-for the same memory: a smaller KV cache can leave room for another layer of experts.
-microLLM scores the combinations of these three with a cost model instead of running each
-one. [docs/method.md](docs/method.md) gives the formulas and their limits.
+in RAM while attention and the KV cache, the model's memory of the conversation, stay on the GPU.
+Weights, KV cache and placement compete for the same space: a smaller KV cache can leave room for
+another layer of experts. microLLM scores the combinations of these three with a cost model instead
+of running each one. We did not find another system that makes these three choices together.
+[docs/method.md](docs/method.md) gives the formulas and their limits.
 
 ## What it does not do yet
 
@@ -108,16 +143,28 @@ one. [docs/method.md](docs/method.md) gives the formulas and their limits.
   per weight, and `--max-loss` finds no plan for them.
 - Only one NVIDIA GPU is used. Other machines get CPU plans.
 - Predicted speeds for a compressed KV cache were about 18% too high in the first test. That is
-  corrected, but the correction is not checked on new models yet. A [second test](docs/kv-test.md)
-  is under way.
+  corrected, but the correction is not checked on new models yet.
 - There is no speculative decoding.
 - Speeds for GPUs other than the test machine are estimates from published memory bandwidth.
 
-## Other tools
+## Which tool should I use?
 
-llama.cpp can place layers by itself (`--fit`), and [Ollama](https://github.com/ollama/ollama) and
-[LM Studio](https://lmstudio.ai) are easier if your model already fits. microLLM is for the case
-where it does not fit, and the choice of file and KV precision matters as much as the split.
+| Your situation | A good choice |
+| --- | --- |
+| The model fits in your GPU | [Ollama](https://github.com/ollama/ollama) or [LM Studio](https://lmstudio.ai) |
+| You want to know which models suit your computer | [llmfit](https://github.com/AlexsJones/llmfit) or [whichllm](https://github.com/andyyyy64/whichllm) |
+| You like tuning by hand | [llama.cpp](https://github.com/ggml-org/llama.cpp) with `--fit` and a smaller margin |
+| The model is a bit too big and you want good settings without tuning | **microLLM** |
+| The model is far bigger than your GPU, and slow answers are fine | [AirLLM](https://github.com/lyogavin/airllm) |
+
+We have measured microLLM only against llama.cpp and Ollama's defaults.
+
+## Help test more GPUs
+
+One GPU is not enough to trust a planner. If you have another one, run `microllm demo` and
+[post the output](https://github.com/Anandharajan/microLLM/issues/new?template=gpu-result.yml). It
+takes a few minutes after the model download, and a result with no gain is as useful as a good one.
+To follow new GPU results and the long-conversation test, watch or star the repository.
 
 ## Reproduce the measurements
 

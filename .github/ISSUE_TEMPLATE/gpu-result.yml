@@ -1,0 +1,33 @@
+name: Share a GPU result
+description: Post what microllm demo printed on your computer
+title: "Result: "
+body:
+  - type: markdown
+    attributes:
+      value: Thank you. A result with no gain, or an error, is as useful as a good one. Remove your user name from any paths.
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU and its memory
+      placeholder: GTX 1650, 4 GB
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Processor, RAM and operating system
+      placeholder: Core i5-9300H, 16 GB, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of microllm demo
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: For example, on battery, or other programs using the GPU.
