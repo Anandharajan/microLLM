@@ -1,4 +1,4 @@
-"""Command line: doctor, models, plan, run and bench."""
+"""Command line: setup, doctor, models, plan, run, demo and bench."""
 
 from __future__ import annotations
 
@@ -7,8 +7,9 @@ import json
 import sys
 import urllib.error
 from dataclasses import asdict, replace
+from statistics import median
 
-from . import __version__, engine, hardware, store
+from . import __version__, engine, hardware, install, store
 from .gguf import GGUFError, ModelInfo
 from .planner import (
     KV_ORDER,
@@ -38,6 +39,10 @@ def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="microllm", description=__doc__)
     p.add_argument("--version", action="version", version=f"microllm {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
+
+    s = sub.add_parser("setup", help="install the tested llama.cpp build")
+    s.add_argument("--force", action="store_true", help="install even if llama.cpp was found")
+    s.add_argument("--cpu", action="store_true", help="install the smaller version without CUDA")
 
     d = sub.add_parser("doctor", help="show what microLLM detects on this machine")
     d.add_argument("--json", action="store_true")
@@ -69,6 +74,18 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--port", type=int, default=8080)
 
     r.add_argument("-y", "--yes", action="store_true", help="download without asking")
+
+    x = sub.add_parser(
+        "demo", help="time one model with llama.cpp's defaults, then with microLLM's settings"
+    )
+    common(x)
+    x.set_defaults(model="olmoe-7b")
+    x.add_argument("-y", "--yes", action="store_true", help="download without asking")
+    x.add_argument("--port", type=int, default=8080)
+    x.add_argument(
+        "--tuned", action="store_true",
+        help="also time llama.cpp's automatic fit with a 128 MiB margin",
+    )  # fmt: skip
 
     b = sub.add_parser("bench", help="measure this machine and improve later speed predictions")
     common(b)
@@ -190,6 +207,17 @@ def _no_plan(a: argparse.Namespace) -> int:
         file=sys.stderr,
     )
     return 1
+
+
+def cmd_setup(a: argparse.Namespace) -> int:
+    if not a.force:
+        try:
+            print(f"llama.cpp is already there: {engine.find('llama-server')}")
+            return 0
+        except engine.EngineError:
+            pass
+    install.install(cpu=a.cpu)
+    return 0
 
 
 def cmd_doctor(a: argparse.Namespace) -> int:
@@ -314,6 +342,73 @@ def _session(server: engine.Server, a: argparse.Namespace) -> None:
             history.append({"role": "assistant", "content": _ask(server, history, a.max_tokens)})
 
 
+DEMO_PROMPT = "Explain step by step how a refrigerator keeps food cold.\n"
+DEMO_TOKENS = 128
+
+
+def _demo_run(plan: Plan, port: int, free: int | None, options: list[str] | None) -> list[float]:
+    # Spilling is part of the comparison for llama.cpp's own settings, but an error in a plan.
+    limit = free if options is None else None
+    with engine.Server(plan.config, port=port, free_mib=limit, options=options) as server:
+        server.generate(DEMO_PROMPT, 16)  # warm up, so that loading does not count
+        runs = [server.generate(DEMO_PROMPT, DEMO_TOKENS) for _ in range(3)]
+    return [r["predicted_per_second"] for r in runs]
+
+
+def cmd_demo(a: argparse.Namespace) -> int:
+    engine.find("llama-server")
+    plans, models, speeds, machine = make_plans(a)
+    if not plans:
+        return _no_plan(a)
+    plan: Plan | None = plans[0]
+    m = models[plan.config.model, plan.config.source]
+    free = machine.gpu.free_mib if machine.gpu else None
+    if not may_download(m, a.yes):
+        return 1
+    print(f"Model: {m.name}, {a.context} tokens of context. The file is the same in every run.")
+    if machine.on_battery:
+        print("This computer is on battery, so speeds will be lower and less steady.")
+    ctx = ["-c", str(a.context)]
+    cases = [("llama.cpp defaults", ctx)]
+    if a.tuned:
+        cases.append(("llama.cpp, 128 MiB margin", [*ctx, "-fitt", "128"]))
+    results = []
+    for label, options in cases:
+        print(f"Running {label} ...", flush=True)
+        try:
+            results.append((label, _demo_run(plan, a.port, free, options)))
+        except engine.OutOfMemory:
+            print("  It ran out of GPU memory and did not start.")
+            continue
+        store.mark_downloaded(m.source)
+    print("Running microLLM's settings ...", flush=True)
+    while plan:
+        try:
+            results.append(("microLLM", _demo_run(plan, a.port, free, None)))
+            break
+        except engine.OutOfMemory:
+            plan = back_off(m, plan, speeds[m.arch])
+    if not plan:
+        print("The model did not fit even without the GPU.", file=sys.stderr)
+        return 1
+    print(f"\nTokens per second, middle of 3 runs of {DEMO_TOKENS} tokens:\n")
+    top = max(median(r) for _, r in results)
+    for label, runs in results:
+        bar = "#" * max(1, round(30 * median(runs) / top))
+        print(f"  {label:26} {median(runs):7.1f}  {bar}  ({min(runs):.1f} to {max(runs):.1f})")
+    if results[0][0] != cases[0][0]:
+        return 0  # the defaults did not run, so there is nothing to compare with
+    before, after = results[0][1], results[-1][1]
+    gain = median(after) / median(before) - 1
+    if min(after) <= max(before) and min(before) <= max(after):  # the ranges overlap
+        print("\nNo clear difference. That is normal when the model fits in GPU memory anyway,")
+        print("or when it runs on the CPU.")
+    else:
+        word = "faster" if gain > 0 else "slower"
+        print(f"\nmicroLLM's settings were {abs(gain):.0%} {word} than the defaults here.")
+    return 0
+
+
 def neighbours(c: Config, m: ModelInfo) -> list[Config]:
     """The chosen plan plus two placements with more work on the CPU, all sure to fit."""
     if not c.gpu_layers:
@@ -371,8 +466,8 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")  # Windows consoles may lack some characters
     a = _parser().parse_args(argv)
-    commands = {"doctor": cmd_doctor, "models": cmd_models, "plan": cmd_plan,
-                "run": cmd_run, "bench": cmd_bench}  # fmt: skip
+    commands = {"setup": cmd_setup, "doctor": cmd_doctor, "models": cmd_models, "plan": cmd_plan,
+                "run": cmd_run, "demo": cmd_demo, "bench": cmd_bench}  # fmt: skip
     try:
         return commands[a.command](a)
     except KeyboardInterrupt:

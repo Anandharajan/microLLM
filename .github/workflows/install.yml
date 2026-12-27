@@ -1,0 +1,38 @@
+name: Install
+on:
+  push:
+    branches: [main]
+    paths: [install.ps1, install.sh, "src/**", pyproject.toml, .github/workflows/install.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  MICROLLM_SOURCE: .
+  MODEL: bartowski/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q4_K_M.gguf
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install with Windows PowerShell, as in the README
+        shell: cmd
+        run: powershell -ExecutionPolicy ByPass -c "Get-Content -Raw install.ps1 | iex"
+      - name: Try it
+        shell: powershell
+        run: |
+          $env:Path = "$HOME\.local\bin;$env:Path"
+          microllm demo $env:MODEL -c 1024 --yes
+          if ($LASTEXITCODE) { exit 1 }
+          microllm setup
+  unix:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cat install.sh | sh
+      - run: |
+          PATH="$HOME/.local/bin:$PATH"
+          microllm demo "$MODEL" -c 1024 --yes
+          microllm setup

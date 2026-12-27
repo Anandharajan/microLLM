@@ -1,0 +1,90 @@
+{
+  "tag": "b13718",
+  "note": "Checksums were taken from the archives on 27 December 2026. The windows-x64-cuda12 build is the one measured in results/.",
+  "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13718",
+  "builds": {
+    "windows-x64": [
+      {
+        "name": "llama-b13718-bin-win-cpu-x64.zip",
+        "sha256": "ca89c205048e38ec40f2408b8b9d1b5092db20c12e1ad4c71596c2c6f96a5c78",
+        "bytes": 27791604
+      }
+    ],
+    "windows-arm64": [
+      {
+        "name": "llama-b13718-bin-win-cpu-arm64.zip",
+        "sha256": "6497a5d62c2417701ce5d7ec1080df771ca4f9cb6acee4f2d6c2785d67832ed9",
+        "bytes": 15610626
+      }
+    ],
+    "windows-x64-cuda12": [
+      {
+        "name": "llama-b13718-bin-win-cuda-12.4-x64.zip",
+        "sha256": "bef620e2868ccc8826c800d74545df261291cd049a501afc9ce07708d61ca49e",
+        "bytes": 392403381
+      },
+      {
+        "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+        "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6",
+        "bytes": 391443627
+      }
+    ],
+    "windows-x64-cuda13": [
+      {
+        "name": "llama-b13718-bin-win-cuda-13.5-x64.zip",
+        "sha256": "c82712c64e9c43b500985209d66b53414360cecfc157a5c15eabd0a692b8bc48",
+        "bytes": 229816891
+      },
+      {
+        "name": "cudart-llama-bin-win-cuda-13.5-x64.zip",
+        "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba",
+        "bytes": 426314199
+      }
+    ],
+    "linux-x64": [
+      {
+        "name": "llama-b13718-bin-ubuntu-x64.tar.gz",
+        "sha256": "0aeb71e7a2227da4e52ce64b9af50a5eb7d232730f846cd3d586392cbd50e0ff",
+        "bytes": 24831735
+      }
+    ],
+    "linux-arm64": [
+      {
+        "name": "llama-b13718-bin-ubuntu-arm64.tar.gz",
+        "sha256": "1c5379eb3ff660da4472248c08b17ea96bba4b433c4350ce69fe2aa017d7891b",
+        "bytes": 20265659
+      }
+    ],
+    "linux-x64-cuda12": [
+      {
+        "name": "llama-b13718-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "sha256": "6b957dfd604038f21d3173ef71cf99f723b7f87168b056dab8a62518e65ee7f7",
+        "bytes": 244412626
+      },
+      {
+        "name": "cudart-llama-b13718-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "sha256": "b6ed884abfb3e0633dfce4ee9fe3c7ec37faa0664b7b5277a007f95b971b7c95",
+        "bytes": 594379728
+      }
+    ],
+    "linux-x64-cuda13": [
+      {
+        "name": "llama-b13718-bin-ubuntu-cuda-13.5-x64.tar.gz",
+        "sha256": "1bb9605c179a7833c8fb1ae0904bb828df5b2dfb22ac2fd86b1d70c9d63367de",
+        "bytes": 227636349
+      },
+      {
+        "name": "cudart-llama-b13718-bin-ubuntu-cuda-13.5-x64.tar.gz",
+        "sha256": "b4116fd7b0a5151d05fb69cc70f4441e0ac271b7ec724361a911580c2046c0bd",
+        "bytes": 444080217
+      }
+    ],
+    "macos-arm64": [
+      {
+        "name": "llama-b13718-bin-macos-arm64.tar.gz",
+        "sha256": "51e7cdb802fd2cf885bee0ef85ae0af97c4d39527b25d0cc19825ac86fbfd852",
+        "bytes": 17924462
+      }
+    ]
+  }
+}

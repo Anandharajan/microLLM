@@ -164,3 +164,31 @@ def test_shipped_quality_belongs_to_the_catalog():
     files = {f.removesuffix(".gguf") for f in store.catalog()["olmoe-7b"]["files"]}
     assert table["OLMoE-1B-7B-0125-Instruct-Q8_0", "f16"] == 0
     assert {f for f, _ in table} <= files
+
+
+@pytest.mark.parametrize(
+    "ours, text",
+    [([28.0, 27.5, 28.5], "27% faster"), ([22.0, 21.0, 23.0], "No clear difference")],
+)
+def test_demo_compares_the_same_file(moe, monkeypatch, capsys, ours, text):
+    started = []
+
+    class FakeServer:
+        def __init__(self, config, port, free_mib, options):
+            started.append((config.source, options))
+            self.speeds = iter([0.0, *(ours if options is None else [22.0, 21.5, 22.5])])
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+        def generate(self, prompt, tokens):
+            return {"predicted_per_second": next(self.speeds)}
+
+    monkeypatch.setattr(engine, "find", lambda tool: tool)
+    monkeypatch.setattr(engine, "Server", FakeServer)
+    assert cli.main(["demo", moe, "-c", "1024"]) == 0
+    assert started == [(moe, ["-c", "1024"]), (moe, None)]
+    assert text in capsys.readouterr().out

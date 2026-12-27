@@ -6,6 +6,8 @@ microLLM looks at your GPU and RAM, reads the header of a model file, and works 
 KV cache precision and GPU/CPU split fit together. It then runs the model with an unmodified
 [llama.cpp](https://github.com/ggml-org/llama.cpp) and shows the speed and memory you really got.
 
+![The same model answering at 22.3 tokens per second with llama.cpp's default settings, 26.9 when tuned by hand, and 27.8 with microLLM](docs/demo/before-after.gif)
+
 On a laptop with a 4 GB Quadro P1000, with models slightly too big for the card:
 
 | Tokens per second | microLLM's choice | llama.cpp automatic fit | Automatic fit, tuned margin |
@@ -21,21 +23,48 @@ including where the planner was wrong.
 
 ## Install
 
-You need Python 3.10 or newer and a llama.cpp build.
+**Windows**, in PowerShell or the Command Prompt:
 
-1. Download llama.cpp from its [releases page](https://github.com/ggml-org/llama.cpp/releases).
-   On Windows with an NVIDIA card, unpack the `win-cuda` zip and the matching `cudart` zip into
-   the same folder. GTX 10 series and Quadro P series cards need the CUDA 12 build.
-2. Add that folder to `PATH`, or set `MICROLLM_LLAMA_DIR` to it.
-3. Install microLLM:
+```
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/Anandharajan/microLLM/main/install.ps1 | iex"
+```
+
+**Linux and Apple silicon Macs:**
+
+```
+curl -fsSL https://raw.githubusercontent.com/Anandharajan/microLLM/main/install.sh | sh
+```
+
+This one command installs microLLM and the llama.cpp build it was tested with, for your user account
+only. You need no Python, Git or administrator rights. The download is 20 to 40 MB, or 660 to 840 MB
+with an NVIDIA card. The scripts are short: read [install.ps1](install.ps1) or
+[install.sh](install.sh) first if you like. They also say how to remove everything.
+
+Then open a new terminal and compare for yourself:
+
+```
+microllm demo
+```
+
+It runs one model with llama.cpp's defaults and then with microLLM's settings, on your computer, and
+prints both speeds. It asks before it downloads the model (3 to 8 GB). Expect no difference if the
+model fits in your GPU anyway.
+
+<details>
+<summary>Install by hand</summary>
+
+With Python 3.10 or newer and Git:
 
 ```
 pip install git+https://github.com/Anandharajan/microLLM
-microllm doctor
+microllm setup
 ```
 
-It has no Python dependencies. The package is not on PyPI; `pip install microllm` gets you a different
-project.
+`microllm setup` downloads llama.cpp. To use your own build, put it on `PATH` or set
+`MICROLLM_LLAMA_DIR` to its folder. The package is not on PyPI; `pip install microllm` gets you a
+different project.
+
+</details>
 
 ## Use
 
@@ -46,6 +75,7 @@ microllm run olmoe-7b -c 2048 -p "Why is the sky blue?"
 microllm plan path/to/model.gguf --vram 4  # any GGUF file, with a memory limit in GB
 microllm plan owner/repo/file.gguf         # a Hugging Face file; only its header is read
 microllm run olmoe-7b --serve              # an OpenAI-compatible server on port 8080
+microllm demo olmoe-7b                     # llama.cpp's defaults against microLLM's settings
 microllm bench olmoe-7b                    # measure this machine; later plans use the result
 ```
 

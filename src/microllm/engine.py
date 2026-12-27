@@ -20,7 +20,7 @@ from .store import home
 
 INSTALL_HELP = """llama.cpp was not found.
 
-Download a build from https://github.com/ggml-org/llama.cpp/releases
+Run 'microllm setup' to install it. To use your own build instead, get one from https://github.com/ggml-org/llama.cpp/releases
   Windows + NVIDIA: the "win-cuda" zip and the matching "cudart" zip, unpacked together.
     Older cards such as the GTX 10 series and Quadro P series need the CUDA 12 build.
 Then add the folder to PATH, or set MICROLLM_LLAMA_DIR to it."""
@@ -93,6 +93,7 @@ class Server:
         host: str = "127.0.0.1",
         port: int = 8080,
         free_mib: int | None = None,  # GPU memory free before loading, to notice spilling
+        options: list[str] | None = None,  # llama-server options to use instead of the plan's
     ):
         self.free_mib = free_mib
         self.config, self.host, self.port = config, host, port
@@ -101,11 +102,12 @@ class Server:
         exe = find("llama-server")
         known = _help(exe)
         extra = ["-np", "1"]
-        if "--fit " in known:
+        if options is None and "--fit " in known:
             extra += ["--fit", "off"]  # the plan already fixes placement
         if "--no-mmproj" in known:
             extra += ["--no-mmproj"]
-        self.cmd = [exe, *model_args(config.source), *config.args(), *extra,
+        self.cmd = [exe, *model_args(config.source),
+                    *(config.args() if options is None else options), *extra,
                     "--host", host, "--port", str(port)]  # fmt: skip
         self.proc: subprocess.Popen[str] | None = None
 
@@ -184,6 +186,18 @@ class Server:
                 delta = (event.get("choices") or [{}])[0].get("delta", {})
                 text = (delta.get("reasoning_content") or "") + (delta.get("content") or "")
                 yield text, event.get("timings", {})
+
+    def generate(self, prompt: str, tokens: int) -> dict:
+        """Generate exactly this many tokens and return llama-server's timings."""
+        body = {"prompt": prompt, "n_predict": tokens, "temperature": 0, "ignore_eos": True,
+                "cache_prompt": False}  # fmt: skip
+        req = urllib.request.Request(
+            f"{self.url}/completion",
+            json.dumps(body).encode(),
+            {"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=600) as r:
+            return json.load(r)["timings"]
 
 
 def bench(config: Config, depth: int, prompt: int, gen: int, repeats: int) -> list[dict]:
