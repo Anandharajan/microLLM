@@ -44,6 +44,13 @@ Temperature 0, seed 1, no examples in the prompts.
   given since the clock fell are moved to a separate file and asked again, whatever they say.
 - Published scores of other models use other prompts, so they are not compared directly.
 
+## Fixed inputs
+
+`results/p1000-benchmark/questions.json` was committed before any answer existed. SHA-256 with LF line
+ends, as here: `22d42f7f7cdb3e48ad33e299c4878d768381576508baf439690e3892b8d9d8b5`; as written on Windows: `68bd8d124209037ab1afc56b664b97dd1f720447a5416c8e34ed80a0d47ce8b3`. Its sources: the GSM8K test file, whose hash is
+checked by the script, and the MMLU archive with SHA-256
+`bec563ba4bac1d6aaf04141cd7d1605d7a5ca833e38f994051e818489592989b`.
+
 ## Run it
 
 ```
