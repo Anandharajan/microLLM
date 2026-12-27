@@ -153,6 +153,33 @@ llama-perplexity scores only the second half of each chunk. At a context of 16,3
 result therefore rests on about 8,200 tokens of one passage, and the printed error does not show how
 much the loss varies between passages.
 
+### Addition, 27 December 2026, 01:50 UTC: a comparison with the traditional setup, with example answers
+
+Asked for after the main results of Qwen3-4B at 32,768 tokens were known. It is not part of the
+verdicts above. The script, `experiments/examples.py`, was written before any of its answers
+existed. It runs after the repeats, in the same power mode and under the same GPU clock rules, on
+Qwen3-4B with 32,768 tokens of context.
+
+| | Setup |
+| --- | --- |
+| A | llama.cpp defaults: automatic fit with its 1,024 MiB margin, f16 cache |
+| B | automatic fit with a 128 MiB margin, f16 cache |
+| C | as B, with a q8_0 cache |
+| D | the planner's joint choice, as in the main test |
+| E | as B, with a q4_0 cache |
+| A2 | A again, to see how much answers change when nothing changes |
+
+- C against B is the gain of cache compression, which llama.cpp already offers. Only D against C is
+  the planner's own gain.
+- Speed: `serve.py` on the text of the main test, one repeat per round, two rounds, the second in
+  reverse order. A2 is not timed.
+- Answers: six fixed prompts. Two are short. Four ask about a made-up list of 1,500 records that
+  fills about 31,600 tokens. Temperature 0, seed 1, at most 120 tokens, thinking switched off.
+- Score: the share of the expected strings found in the answer. The question about the sky has no
+  score. Five scored answers are far too few to measure quality, so they only illustrate it. The
+  measured loss carries the claim.
+- Every answer is published, including wrong ones.
+
 ## Predictions
 
 Speed gain of the best compressed setting over the best f16 setting, from the speed model with
