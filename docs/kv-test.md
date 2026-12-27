@@ -180,6 +180,20 @@ Qwen3-4B with 32,768 tokens of context.
   measured loss carries the claim.
 - Every answer is published, including wrong ones.
 
+### Change of order, 27 December 2026, 04:05 UTC, before any answer existed
+
+One reading of the 31,600-token list takes about 13 minutes on this laptop, and the laptop was needed
+back by about 11:00 IST. The comparison is therefore split, without any change to the prompts,
+scoring or settings:
+
+1. Setups A, C and D are asked first. This is the traditional setup against automatic fit with a
+   q8_0 cache and against the planner's choice.
+2. B, E, A2 and the timing rounds are an optional second step. If it is not run, the results say so.
+
+Without the second step, the only speed of A is the one recorded while it answered. That is a single
+run over few tokens, and it is compared only with the same figure for C and D. Without A2, nothing
+shows how much answers change by themselves.
+
 ## Predictions
 
 Speed gain of the best compressed setting over the best f16 setting, from the speed model with

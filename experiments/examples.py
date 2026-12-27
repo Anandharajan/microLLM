@@ -1,7 +1,12 @@
 """The traditional setup against microLLM's choice: speed, memory and example answers.
 
     python experiments/examples.py run results/p1000-examples results/p1000-kv MODELS_FOLDER TEXT
+    python experiments/examples.py run results/p1000-examples results/p1000-kv MODELS_FOLDER TEXT \\
+        --rest
     python experiments/examples.py report results/p1000-examples
+
+The first command asks setups A, C and D, which is the comparison itself. The second one is optional
+and adds setups B, E and A2 and the timing rounds.
 
 The prompts, scoring, setups and settings below were fixed before any answer was generated. Every
 answer is published, whichever setup it favours. A few answers illustrate; they do not measure
@@ -33,6 +38,7 @@ HERE = Path(__file__).parent
 MODEL, CTX = "Qwen_Qwen3-4B-Q4_K_M", 32768
 MAX_TOKENS = 120
 RECORDS = 1500  # about 31,600 tokens, so that the context is nearly full
+FIRST = ["A", "C", "D"]  # asked first; the rest is a separate step
 ROUNDS = 2  # of timing; the second one in reverse order
 
 
@@ -164,15 +170,14 @@ def time_all(out: Path, path: Path, text: str, todo: list[tuple[str, str, list[s
             raise SystemExit(f"{label} failed; see the end of {log}")
 
 
-def run(out: Path, kv_results: Path, models: Path, text: str) -> None:
+def run(out: Path, kv_results: Path, models: Path, text: str, rest: bool) -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / "prompts.json").write_text(json.dumps(prompts(), indent=1), "utf-8")
     done = {r["setup"] for r in kv_test.read(out / "setups.jsonl")}
     path = models / f"{MODEL}.gguf"
     todo = setups(kv_results, path)
-    time_all(out, path, text, todo[:-1])  # without A2
     for key, label, options in todo:
-        if key in done:
+        if key in done or (key in FIRST) == rest:
             continue
         print("==", key, label, flush=True)
         common = {"model": MODEL, "ctx": CTX, "setup": key, "label": label, "time": time.time()}
@@ -186,6 +191,8 @@ def run(out: Path, kv_results: Path, models: Path, text: str) -> None:
         with (out / "setups.jsonl").open("a", encoding="utf-8") as f:
             f.write(json.dumps({**common, **result}) + "\n")
         time.sleep(5)
+    if rest:
+        time_all(out, path, text, todo[:-1])  # without A2
 
 
 def report(out: Path) -> None:
@@ -193,15 +200,22 @@ def report(out: Path) -> None:
     # An interrupted setup is asked again, so the last answer to each prompt counts.
     said = {(a["setup"], a["prompt"]): a for a in kv_test.read(out / "answers.jsonl")}
     timed = [r for r in kv_test.read(out / "timing.jsonl") if not r["error"]]
-    print("| | Setup | Tokens/s, by round | Peak GPU memory, MiB | Layers on the GPU | Score |")
-    print("| --- | --- | --- | --- | --- | --- |")
+    print(
+        "Tokens/s while answering is one run: all tokens of the answers about the list, divided by"
+    )
+    print("their total generation time.\n")
+    print("| | Setup | Tokens/s while answering | Tokens/s, by timing round "
+          "| Peak GPU memory, MiB | Layers on the GPU | Score |")  # fmt: skip
+    print("| --- | --- | --- | --- | --- | --- | --- |")
     for r in rows:
         runs = [t for t in timed if t["label"].split()[0] == r["setup"]]
         speeds = ", ".join(f"{t['timings'][0]['predicted_per_second']:.2f}" for t in runs)
+        long = [said[r["setup"], p["id"]]["timings"] for p in prompts() if "context" in p]
+        once = 1000 * sum(t["predicted_n"] for t in long) / sum(t["predicted_ms"] for t in long)
         scores = [said[r["setup"], p["id"]]["score"] for p in prompts() if p["expect"]]
         memory = f"{r['vram_used_mib']}{' (spilled)' * bool(r['spilled'])}"
-        print(f"| {r['setup']} | {r['label']} | {speeds} | {memory} | {r['gpu_layers']} "
-              f"| {sum(scores):g} of {len(scores)} |")  # fmt: skip
+        print(f"| {r['setup']} | {r['label']} | {once:.2f} | {speeds or 'not timed'} "
+              f"| {memory} | {r['gpu_layers']} | {sum(scores):g} of {len(scores)} |")  # fmt: skip
     for p in prompts():
         length = said[rows[0]["setup"], p["id"]]["usage"]["prompt_tokens"]
         print(f"\n### {p['id']}\n\n> {p['question']}\n\nPrompt: {length:,} tokens, {p['source']}.")
@@ -225,9 +239,10 @@ def main() -> None:
     r.add_argument("kv_results", type=Path)
     r.add_argument("models", type=Path)
     r.add_argument("text")
+    r.add_argument("--rest", action="store_true", help="the optional second step")
     sub.add_parser("report").add_argument("out", type=Path)
     a = p.parse_args()
-    run(a.out, a.kv_results, a.models, a.text) if a.what == "run" else report(a.out)
+    run(a.out, a.kv_results, a.models, a.text, a.rest) if a.what == "run" else report(a.out)
 
 
 if __name__ == "__main__":
