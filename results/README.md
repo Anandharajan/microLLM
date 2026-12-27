@@ -54,6 +54,7 @@ fastest setting measured, and with a planner that may only use a 16-bit KV cache
 
 Mean KL divergence from the Q8_0 file with an f16 KV cache, on 20 chunks of 2048 tokens of
 WikiText-2. This is not the loss from the original 16-bit model, and it is not a benchmark score.
+No task scores are reported yet: the [planned benchmark](../docs/benchmark.md) was stopped early.
 
 | Weights | f16 KV | q8_0 KV | q4_0 KV |
 | --- | --- | --- | --- |

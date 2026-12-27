@@ -1,5 +1,10 @@
 # Benchmark: task scores and time
 
+> **Status: not finished, so no scores are reported.** The run was stopped on 27 December 2026 because
+> the laptop was needed. It had 70 of 2,100 answers, all from the first setup and all on GSM8K, which
+> is too few to compare anything. The questions and the script are here for a later run. The rest of
+> this page is the plan as it was written before the run.
+
 Written on 27 December 2026, before any of these runs. The questions, prompts, scoring and setups are
 fixed in `experiments/benchmark.py`, and the drawn questions are committed before the first answer.
 

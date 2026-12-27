@@ -1,6 +1,6 @@
 # Third-party data
 
-`results/p1000-benchmark/questions.json` and the answer files next to it contain questions from two
+`results/p1000-benchmark/questions.json` contains questions from two
 benchmarks. Both are published under the MIT licence.
 
 ## GSM8K, https://github.com/openai/grade-school-math
