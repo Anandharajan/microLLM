@@ -205,7 +205,8 @@ def report(out: Path) -> None:
     )
     print("their total generation time.\n")
     print("| | Setup | Minutes to read the list | Tokens/s while answering "
-          "| Tokens/s, by timing round | Peak GPU memory, MiB | Layers on the GPU | Score |")  # fmt: skip
+          "| Tokens/s, by timing round | Peak GPU memory, MiB "
+          "| Layers on the GPU | Score |")  # fmt: skip
     print("| --- | --- | --- | --- | --- | --- | --- | --- |")
     for r in rows:
         runs = [t for t in timed if t["label"].split()[0] == r["setup"]]

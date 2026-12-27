@@ -90,10 +90,11 @@ before anything is downloaded.
   <img alt="Tokens per second. OLMoE: microLLM 27.8, llama.cpp tuned by hand 26.9, llama.cpp defaults 22.3. Granite: 23.8, 21.9 and 19.5" src="docs/figures/speed-light.svg" width="860">
 </picture>
 
-microLLM was 25% and 22% faster than llama.cpp's defaults. "Defaults" means that we set only the
+microLLM wrote answers 25% and 22% faster than llama.cpp's defaults, and read prompts 14% and 18%
+faster. Both files kept an uncompressed KV cache. "Defaults" means that we set only the
 context length and one chat at a time; llama.cpp picked everything else, including how much GPU
-memory to leave free. If you already know which margin to set (`-fitt 128`), the lead shrinks to 3%,
-which is within normal variation, and 8%. [All results](results/README.md), including where the
+memory to leave free. If you already know which margin to set (`-fitt 128`), the writing lead shrinks
+to 3%, which is within normal variation, and 8%. [All results](results/README.md), including where the
 planner was wrong. A [second test](docs/kv-test.md) with long conversations is under way.
 
 ## Use
