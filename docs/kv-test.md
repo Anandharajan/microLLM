@@ -162,7 +162,7 @@ Qwen3-4B with 32,768 tokens of context.
 
 | | Setup |
 | --- | --- |
-| A | llama.cpp defaults: automatic fit with its 1,024 MiB margin, f16 cache |
+| A | llama.cpp defaults: only `-c 32768` and one slot (`-np 1`) are set; llama.cpp picks the rest, including its 1,024 MiB margin, batch size and f16 cache |
 | B | automatic fit with a 128 MiB margin, f16 cache |
 | C | as B, with a q8_0 cache |
 | D | the planner's joint choice, as in the main test |
