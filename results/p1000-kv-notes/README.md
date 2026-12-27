@@ -3,9 +3,9 @@
 Laptop: Lenovo ThinkPad P52, Quadro P1000 4 GB, i7-8750H (6 threads used), 32 GB RAM, Windows 11, driver 573.22. The screen runs on the Intel graphics chip. llama.cpp b13718 (CUDA). All times are IST.
 
 ## Code
-- Start to 27 Dec 00:48:26: commit 16d1940. From 00:48:29: commit 264dfb3 (shorter quality text, server runs only at the longest context). The old version was ended a few seconds into its first quality stage; the empty partial folder was deleted.
-- The two repeats: sweep.py from 16d1940, with the options that kv_test.py uses.
-- Examples: examples.py from commit d83e33c (SHA-256 c3dae804...), taken from the project files and added to the 264dfb3 clone. Setups A, C and D only; the --rest step was not run. An earlier version (19938eb) was queued and cancelled before it started.
+- Start to 27 Dec 00:48:26: commit 33fbbdd. From 00:48:29: commit fb9f12c (shorter quality text, server runs only at the longest context). The old version was ended a few seconds into its first quality stage; the empty partial folder was deleted.
+- The two repeats: sweep.py from 33fbbdd, with the options that kv_test.py uses.
+- Examples: examples.py from commit 59eaa1e (SHA-256 c3dae804...), taken from the project files and added to the fb9f12c clone. Setups A, C and D only; the --rest step was not run. An earlier version (691342e) was queued and cancelled before it started.
 - No code or setting was changed. My own launcher, clock logger and guard are in scripts/.
 
 ## Stages

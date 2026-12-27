@@ -4,7 +4,7 @@
 {"time": "2026-12-26T20:08:46+05:30", "event": "stage", "name": "Qwen_Qwen3-4B-Q4_K_M sweep 32768"}
 {"time": "2026-12-27T00:48:26+05:30", "event": "third guard took over", "ended": ["C:\\microllm-bench\\venv-kv\\Scripts\\python.exe -u scripts/guard.py", "C:\\microllm-bench\\venv-kv\\Scripts\\python.exe -u scripts/guard.py", "C:\\microllm-bench\\venv-kv\\Scripts\\python.exe experiments/kv_test.py run results/p1000-kv C:\\micr", "C:\\microllm-bench\\venv-kv\\Scripts\\python.exe experiments/kv_test.py run results/p1000-kv C:\\micr", "C:\\microllm-bench\\venv-kv\\Scripts\\python.exe C:\\microllm-bench\\microLLM-kv\\experiments\\quality.p", "C:\\microllm-bench\\venv-kv\\Scripts\\python.exe C:\\microllm-bench\\microLLM-kv\\experiments\\quality.p", "C:\\microllm-bench\\llama-b13718\\llama-perplexity.exe -m C:\\microllm-bench\\models\\Qwen_Qwen3-4B-Q4"]}
 {"time": "2026-12-27T00:48:29+05:30", "event": "partial quality folder deleted", "files": {}}
-{"time": "2026-12-27T00:48:29+05:30", "event": "switched to the shortened test", "commit": "264dfb3"}
+{"time": "2026-12-27T00:48:29+05:30", "event": "switched to the shortened test", "commit": "fb9f12c"}
 {"time": "2026-12-27T00:48:29+05:30", "event": "guard start", "mode": "ded574b5-45a0-4f42-8737-46345c09c238"}
 {"time": "2026-12-27T00:51:56+05:30", "event": "clock check", "ok": true, "low": 1518, "high": 1518, "bad": 0, "of": 18, "free": [4004, 0]}
 {"time": "2026-12-27T00:51:56+05:30", "event": "start", "label": "main", "script": "C:\\microllm-bench\\microLLM-kv2\\experiments\\kv_test.py"}
@@ -37,7 +37,7 @@
 {"time": "2026-12-27T09:56:29+05:30", "event": "end", "label": "Qwen_Qwen3-4B-Q4_K_M repeat 16384", "exit": 0}
 {"time": "2026-12-27T09:56:30+05:30", "event": "repeat end", "model": "Qwen_Qwen3-4B-Q4_K_M", "ctx": 16384, "battery": 100.0}
 {"time": "2026-12-27T09:56:30+05:30", "event": "all done"}
-{"time": "2026-12-27T09:56:37+05:30", "event": "examples queued run begins", "script_sha256": "c3dae804372dbd4e35ad06db3cd6facb1139bba58eab5564693314f986ce2cff", "commit": "d83e33c", "run_options": []}
+{"time": "2026-12-27T09:56:37+05:30", "event": "examples queued run begins", "script_sha256": "c3dae804372dbd4e35ad06db3cd6facb1139bba58eab5564693314f986ce2cff", "commit": "59eaa1e", "run_options": []}
 {"time": "2026-12-27T10:00:05+05:30", "event": "clock check", "ok": true, "low": 1518, "high": 1518, "bad": 0, "of": 18, "free": [4004, 0]}
 {"time": "2026-12-27T10:00:05+05:30", "event": "start", "label": "examples"}
 {"time": "2026-12-27T10:14:51+05:30", "event": "examples progress", "timing": 0, "setups": 1}

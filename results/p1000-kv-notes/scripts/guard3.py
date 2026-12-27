@@ -4,7 +4,7 @@ Needs log_state.py running. Starts only after a 3-minute clock check passes. Sto
 two log samples in a row show the GPU below 1,000 MHz with the power cap active, then resumes after a
 new check. Anything the rules leave open ends the guard with a "needs attention" event.
 Then the report and the repeats. Second version: the battery is only logged and decides nothing.
-Third version: switches to the shortened test (commit 264dfb3, in microLLM-kv2) as soon as the
+Third version: switches to the shortened test (commit fb9f12c, in microLLM-kv2) as soon as the
 Qwen3-4B sweep at 32,768 is recorded as finished. Given the process id of the first guard, it waits
 until that one stops a run or the switch point is reached, ends it, and carries on. Stops only processes that it started.
 """
@@ -159,7 +159,7 @@ def clear_partial():
         files = {f.name: f.stat().st_size for f in PARTIAL.iterdir()}
         shutil.rmtree(PARTIAL)
         note("partial quality folder deleted", files=files)
-    note("switched to the shortened test", commit="264dfb3")
+    note("switched to the shortened test", commit="fb9f12c")
 
 
 def take_over(pid):

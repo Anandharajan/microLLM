@@ -1,4 +1,4 @@
-"""After guard3.py reports "all done", run experiments/examples.py (commit 19938eb) under the same
+"""After guard3.py reports "all done", run experiments/examples.py (commit 691342e) under the same
 clock rules: 3-minute check before every start, stop on two capped samples in a row, resume with the
 same command. Every request to the server counts as timed. An unfinished run leaves no row, so
 nothing has to be removed; anything unclear ends the guard with "needs attention".
@@ -73,7 +73,7 @@ def wait_for_go(seconds=900):
     end = time.time() + seconds
     while time.time() < end and not GO.exists():
         time.sleep(2)
-    return json.loads(GO.read_text("utf-8")) if GO.exists() else {"commit": "19938eb", "run_options": []}
+    return json.loads(GO.read_text("utf-8")) if GO.exists() else {"commit": "691342e", "run_options": []}
 
 
 if __name__ == "__main__":

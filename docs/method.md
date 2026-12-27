@@ -1,6 +1,6 @@
 # Method
 
-This describes the current code. The first test used commit 6325796; the later
+This describes the current code. The first test used commit 341f55f; the later
 changes are listed in [results](../results/README.md). The code is `src/microllm/planner.py`.
 
 ## Choices

@@ -87,7 +87,7 @@ overflowed.
 
 ## Changes made after the test
 
-The results above come from commit 6325796, unchanged. Later code:
+The results above come from commit 341f55f, unchanged. Later code:
 
 - uses speed measurements only from the same architecture, and calls others an estimate. Fitted on
   three of Granite's own settings, the median error on its other 12 is 1%, and the worst 6%;
@@ -187,7 +187,7 @@ settings were looked at; numbers in [breakeven.json](p1000-kv-report/breakeven.j
 
 Poor at long contexts. With constants fitted at the shortest context, the frozen speed model was wrong
 by 7% at the median at 4,096 tokens, and by 26% to 36% at the longer ones, 236% at worst. These figures
-come from the frozen code, commit 264dfb3.
+come from the frozen code, commit fb9f12c.
 
 The choices in this test did not suffer, because they compare speeds only within a quality limit. But
 the package's default mode did: it keeps the uncompressed cache as long as the predicted speed is
@@ -213,3 +213,7 @@ machine.
   GPU was empty before the first run and before each server test, but was not watched in between.
 
 User folder names were removed from paths. The reference probabilities (2 GB) are not included.
+
+The repository's history was rewritten on 27 December 2026 to take out a draft text that did not belong
+in it. No code or result changed, but commit ids did. The ids on these pages, in the notes and in the
+logs are the new ones.
