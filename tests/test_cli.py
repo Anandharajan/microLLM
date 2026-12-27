@@ -168,7 +168,11 @@ def test_shipped_quality_belongs_to_the_catalog():
 
 @pytest.mark.parametrize(
     "ours, text",
-    [([28.0, 27.5, 28.5], "27% faster"), ([22.0, 21.0, 23.0], "No clear difference")],
+    [
+        ([28.0, 27.5, 28.5], "27% faster"),
+        ([22.0, 21.0, 23.0], "No clear difference"),
+        ([22.7, 22.6, 22.8], "No clear difference"),
+    ],
 )
 def test_demo_compares_the_same_file(moe, monkeypatch, capsys, ours, text):
     started = []

@@ -24,6 +24,15 @@ jobs:
           microllm demo $env:MODEL -c 1024 --yes
           if ($LASTEXITCODE) { exit 1 }
           microllm setup
+  published:  # the exact command from the README, without the repository
+    runs-on: windows-latest
+    env:
+      MICROLLM_SOURCE: ""
+    steps:
+      - shell: cmd
+        run: powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/Anandharajan/microLLM/main/install.ps1 | iex"
+      - shell: cmd
+        run: '"%USERPROFILE%\.local\bin\microllm.exe" models'
   unix:
     strategy:
       matrix:

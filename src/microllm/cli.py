@@ -400,7 +400,8 @@ def cmd_demo(a: argparse.Namespace) -> int:
         return 0  # the defaults did not run, so there is nothing to compare with
     before, after = results[0][1], results[-1][1]
     gain = median(after) / median(before) - 1
-    if min(after) <= max(before) and min(before) <= max(after):  # the ranges overlap
+    overlap = min(after) <= max(before) and min(before) <= max(after)
+    if overlap or abs(gain) < 0.05:
         print("\nNo clear difference. That is normal when the model fits in GPU memory anyway,")
         print("or when it runs on the CPU.")
     else:

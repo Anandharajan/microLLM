@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/Anandharajan/microLLM/main/install.
 ```
 
 This one command installs microLLM and the llama.cpp build it was tested with, for your user account
-only. You need no Python, Git or administrator rights. The download is 20 to 40 MB, or 660 to 840 MB
+only. You need no Python, Git or administrator rights. The download is under 30 MB, or 660 to 840 MB
 with an NVIDIA card. The scripts are short: read [install.ps1](install.ps1) or
 [install.sh](install.sh) first if you like. They also say how to remove everything.
 
