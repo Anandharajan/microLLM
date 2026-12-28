@@ -56,7 +56,7 @@ Qwen3-4B reads a list of 31,600 tokens and answers four questions about it. One 
   is corrected with data from the same laptop, and not checked on another computer.
 - **New model families.** Speed measurements of one family do not carry over to another. The first
   estimate for Granite was 68% too high at the median. `microllm bench` corrects it for your model.
-- **Memory.** In five runs as you would use it, the estimate was between 115 MiB too high and 44 MiB too
+- **Memory.** In six runs as you would use it, the estimate was between 115 MiB too high and 44 MiB too
   low. microLLM keeps 200 MiB free for this. The test program llama-bench needs up to 175 MiB more than
   estimated; `microllm bench` now leaves room for that.
 

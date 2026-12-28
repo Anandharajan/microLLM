@@ -60,15 +60,17 @@ size was used. The compute terms were derived from the same dense models, so thi
 independent test. In the first independent test, 12 settings of OLMoE-1B-7B, the full estimate was 99 to 105 MiB
 above the measured peak.
 
-llama-bench needs more GPU memory than llama-server, because it keeps the scores of the whole
-vocabulary for each of the 512 tokens in a batch: about 300 MiB for Qwen3. `microllm bench` therefore
+llama-bench needs more GPU memory than llama-server, most likely because it keeps the scores of
+the whole vocabulary for each of the 512 tokens in a batch: about 300 MiB for Qwen3. The logged sizes
+match this; llama.cpp's code was not checked. `microllm bench` therefore
 moves layers off the GPU until this fits too.
 
 A setting is allowed when VRAM is at most the free memory minus a 200 MiB margin. RAM use is the
 rest of the weights and KV plus 256 MiB, checked against free RAM minus a 1 GiB reserve.
 
-Models with recurrent layers get a flat allowance of 150 MiB instead of a formula. Memory-mapped weights and multimodal projectors
-are not modelled.
+Models with recurrent layers get a flat allowance of 150 MiB instead of a formula. It may be larger than
+needed: the one such model tested, Granite 4.0 H Tiny, stayed 33 MiB below the estimate without it.
+Memory-mapped weights and multimodal projectors are not modelled.
 
 ## Speed
 
