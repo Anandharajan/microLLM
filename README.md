@@ -1,3 +1,8 @@
+> **This is the research archive of microLLM.** It holds the raw measurements, test rules and scripts
+> behind the [results](https://github.com/Anandharajan/microLLM/blob/main/docs/results.md). To use the
+> program, go to the [main branch](https://github.com/Anandharajan/microLLM). Start here with
+> [results/README.md](results/README.md). The code here is the version of 27 December 2026.
+
 # microLLM
 
 **Run a private AI model that is too big for your graphics card. One command, no settings to learn.**

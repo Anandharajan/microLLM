@@ -199,7 +199,15 @@ and to 3% on Qwen3-8B, and the default now picks q8_0 at all four long contexts.
 machine.
 
 The memory estimate was too low for all 41 settings, by 20 to 175 MiB. The 200 MiB margin covered it,
-and no setting overflowed. The formula is not corrected yet.
+and no setting overflowed.
+
+**Cause, found on 28 December 2026:** the sweeps ran in llama-bench, which keeps the scores of the whole
+vocabulary for every token of a batch. That takes about 300 MiB for Qwen3 and 200 MiB for Granite, and
+the formula did not include it. llama-server, which `microllm run` uses, needs far less. In the five
+server runs of these two tests' planner choices for Qwen3 and Granite, the estimate of the frozen code
+was between 115 MiB above and 44 MiB below the measured use. The missing recurrent state is therefore
+not needed to explain Granite's shortfall in test 1. The main branch now leaves room for this in
+`microllm bench`.
 
 # About both tests
 
