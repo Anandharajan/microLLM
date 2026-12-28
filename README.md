@@ -1,6 +1,6 @@
 # microLLM
 
-**Run a private AI model that is too big for your graphics card. One command, no settings to learn.**
+**Run a private AI model that is a bit too big for your graphics card. One command, nothing to tune.**
 
 [![CI](https://github.com/Anandharajan/microLLM/actions/workflows/ci.yml/badge.svg)](https://github.com/Anandharajan/microLLM/actions/workflows/ci.yml)
 [![Install](https://github.com/Anandharajan/microLLM/actions/workflows/install.yml/badge.svg)](https://github.com/Anandharajan/microLLM/actions/workflows/install.yml)
@@ -8,21 +8,12 @@
 
 ![The same model answering at 22.3 tokens per second with llama.cpp's default settings, 26.9 when tuned by hand, and 27.8 with microLLM](docs/demo/before-after.gif)
 
-**This is for you if** you have an older laptop or desktop GPU with 4 to 8 GB, you want your chats to
+**This is for you if** you have an older NVIDIA card with 4 to 8 GB of memory, you want your chats to
 stay on your own computer, and the model you want does not quite fit.
 
-- **Nothing to tune.** microLLM reads your hardware and the model file, then picks the file, the
-  memory format and the GPU/CPU split together.
-- **Measured, not promised.** `microllm demo` runs the default settings and microLLM's on *your*
-  computer and prints both speeds, even when there is no gain.
-- **Standard parts.** It runs an unmodified [llama.cpp](https://github.com/ggml-org/llama.cpp) and can
-  serve an OpenAI-compatible API to your own programs.
-
-[Install](#install) · [Why it matters](#why-the-settings-matter) · [Results](#results) ·
-[How it works](#how-it-works) · [Share your GPU's result](#help-test-more-gpus)
-
-> **Early version.** Only one GPU, a 4 GB Quadro P1000, has been tested. The numbers in a plan are
-> estimates until you run `microllm bench` on your own machine.
+When a model does not fit, part of it has to run from ordinary RAM. Which part makes a big difference
+to the speed. microLLM looks at your computer and the model file, works out a good split, and starts
+the model with [llama.cpp](https://github.com/ggml-org/llama.cpp).
 
 ## Install
 
@@ -32,197 +23,119 @@ stay on your own computer, and the model you want does not quite fit.
 powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/Anandharajan/microLLM/main/install.ps1 | iex"
 ```
 
-**Linux and Apple silicon Macs:**
+**Linux:**
 
 ```
 curl -fsSL https://raw.githubusercontent.com/Anandharajan/microLLM/main/install.sh | sh
 ```
 
-This one command installs microLLM and the llama.cpp build it was tested with, for your user account
-only. You need no Python, Git or administrator rights. The download is under 30 MB, or 660 to 840 MB
-with an NVIDIA card. The scripts are short: read [install.ps1](install.ps1) or
-[install.sh](install.sh) first if you like. They also say how to remove everything.
+You need no Python, Git or administrator rights. With an NVIDIA card the download is 660 to 840 MB.
 
-Then open a new terminal and compare for yourself:
+## Start
+
+Open a new terminal, then:
+
+```
+microllm run
+```
+
+It picks a model for your computer, shows the expected speed, and asks before it downloads anything.
+Then you can chat. To see what microLLM changes on *your* computer, compare it with llama.cpp's own
+settings:
 
 ```
 microllm demo
 ```
 
-It runs one model with llama.cpp's defaults and then with microLLM's settings, on your computer, and
-prints both speeds. It asks before it downloads the model (3 to 8 GB). Expect no difference if the
-model fits in your GPU anyway.
+## What to expect
 
-<details>
-<summary>Install by hand</summary>
+Measured on one old laptop with a 4 GB Quadro P1000 and 32 GB of RAM:
 
-With Python 3.10 or newer and Git:
+| Model | Download | Speed on the 4 GB card | Memory to fit all of it on the card |
+| --- | --- | --- | --- |
+| Qwen3 4B | 2.5 GB | 14 tokens/s | 3.3 GB |
+| Granite 4.0 H Tiny (7B) | 4.2 GB | 24 tokens/s | 4.5 GB |
+| OLMoE 7B | 4.2 GB | 28 tokens/s | 4.8 GB |
+| Qwen3 8B, longer chat | 5.0 GB | 4 tokens/s | 5.9 GB |
 
-```
-pip install git+https://github.com/Anandharajan/microLLM
-microllm setup
-```
+*A token is about three quarters of an English word. All files are 4-bit (Q4_K_M). The chat length is
+about 4,000 tokens, or 8,192 for Qwen3 8B. The last column is calculated.*
 
-`microllm setup` downloads llama.cpp. To use your own build, put it on `PATH` or set
-`MICROLLM_LLAMA_DIR` to its folder. The package is not on PyPI; `pip install microllm` gets you a
-different project.
+- **If everything fits on your card, microLLM will not make it faster.** That is the case for all four
+  on a 6 GB card with nothing else open, except Qwen3 8B in the longer chat. On 6 and 8 GB cards it is
+  meant for bigger models and longer chats.
+- **Only this one card has been tested.** Numbers for other cards are estimates until you run
+  `microllm bench`.
 
-</details>
+### How much faster?
 
-## Why the settings matter
+| Compared with | microLLM writes |
+| --- | --- |
+| llama.cpp with its default settings | 22% to 25% faster |
+| llama.cpp tuned by hand | 3% to 8% faster; 3% is within normal variation |
+| llama.cpp defaults, very long chat (31,600 tokens) | almost 5 times faster, but the whole job took 12.3 instead of 14.3 minutes |
 
-When a model does not fit, some of it has to stay in ordinary RAM. The obvious fix, pushing everything
-onto the GPU, can be the slowest choice of all:
+Most of the gain in long chats comes from llama.cpp's own compression, which microLLM switches on when
+it helps. [See all results](docs/results.md), including the wrong predictions.
+
+## Why the split matters
+
+Pushing everything onto the graphics card can be the slowest choice of all:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/sweet-spot-dark.svg">
   <img alt="Tokens per second for OLMoE on a 4 GB GPU: 18.1 with no expert layers on the GPU, 20.1 with 4, 22.6 with 8, 31.4 with 12, and 6.5 with all 16, when the GPU memory overflows" src="docs/figures/sweet-spot-light.svg" width="860">
 </picture>
 
-Same model, same laptop, nearly five times the speed between the worst and the best split. The
-right number changes with the model, the context length and the free memory. microLLM works it out
-before anything is downloaded.
+The best split changes with the model, the length of the chat and the free memory. microLLM works it
+out before it downloads the model. [How it works](docs/how-it-works.md)
 
-## Results
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/speed-dark.svg">
-  <img alt="Tokens per second. OLMoE: microLLM 27.8, llama.cpp tuned by hand 26.9, llama.cpp defaults 22.3. Granite: 23.8, 21.9 and 19.5" src="docs/figures/speed-light.svg" width="860">
-</picture>
-
-microLLM wrote answers 25% and 22% faster than llama.cpp's defaults, and read prompts 14% and 18%
-faster. Both files kept an uncompressed KV cache. "Defaults" means that we set only the
-context length and one chat at a time; llama.cpp picked everything else, including how much GPU
-memory to leave free. If you already know which margin to set (`-fitt 128`), the writing lead shrinks
-to 3%, which is within normal variation, and 8%.
-
-### Long conversations
-
-The model's memory of the conversation (the KV cache) grows with its length. Compressing it helps
-once it no longer fits on the GPU beside the model, and not before:
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/long-context-dark.svg">
-  <img alt="Writing speed with an uncompressed and a q8_0 cache. Qwen3-4B: 14.2 and 12.7 tokens per second at 4,096 tokens, 2.3 and 7.1 at 16,384, 0.7 and 2.4 at 32,768. Qwen3-8B: 2.5 and 4.0 at 8,192, 1.2 and 2.6 at 16,384" src="docs/figures/long-context-light.svg" width="860">
-</picture>
-
-That advice is common among llama.cpp users, and the compression is llama.cpp's own. microLLM
-calculates where the line is for your model and your GPU, and then picks the split. A whole job, with
-Qwen3-4B, a 31,600-token list and four questions about it:
-
-| | Traditional: llama.cpp defaults | llama.cpp, q8_0 cache, 128 MiB margin | microLLM |
-| --- | --- | --- | --- |
-| Reading the list once | 11.1 min | 11.8 min | 11.7 min |
-| Writing the answers | 0.51 tokens/s | 2.23 tokens/s | 2.49 tokens/s |
-| The whole job | 14.3 min | 12.4 min | 12.3 min |
-| GPU memory used | 2.2 GB | 3.2 GB | 3.6 GB |
-| Quality loss of the cache, nats per token | reference | 0.0009 | 0.0009 |
-| Facts found in the list | 2 of 8 | 3 of 8 | 3 of 8 |
-
-- **Writing is almost five times faster than with the defaults, but reading is not.** The first
-  reading takes minutes and was about 5% slower. The longer the answers, the more you gain.
-- Most of the gain is compression. Against automatic fit with the same compression, microLLM wrote
-  12% faster here, and 10% faster with Qwen3-8B, in three repeats each.
-- This 4 GB laptop is too slow for comfortable chats at 32,768 tokens, and this small model found few
-  of the facts, with any settings. [Read every answer](results/p1000-examples/report.md), wrong ones
-  included.
-
-[All results](results/README.md), including where the planner was wrong.
-
-## Use
+## More commands
 
 ```
-microllm plan                              # choose a model and settings for this machine
-microllm run                               # the same, then download, start and chat
-microllm run olmoe-7b -c 2048 -p "Why is the sky blue?"
-microllm plan path/to/model.gguf --vram 4  # any GGUF file, with a memory limit in GB
-microllm plan owner/repo/file.gguf         # a Hugging Face file; only its header is read
-microllm run olmoe-7b --serve              # an OpenAI-compatible server on port 8080
-microllm demo olmoe-7b                     # llama.cpp's defaults against microLLM's settings
-microllm bench olmoe-7b                    # measure this machine; later plans use the result
+microllm plan                      # show the choice without running it
+microllm run -c 8k                 # room for a longer chat
+microllm run --min-speed 15        # prefer a faster, smaller model file
+microllm run path/to/model.gguf    # your own model file
+microllm run owner/repo/file.gguf  # a file from Hugging Face
+microllm run --serve               # an OpenAI-compatible API for your own programs
+microllm bench                     # measure this computer for better estimates
 ```
 
-Useful options:
+`microllm run --help` lists every option.
 
-| Option | Meaning |
+## If something goes wrong
+
+| Problem | Try this |
 | --- | --- |
-| `-c, --context` | Context length to reserve memory for. Default 4096. |
-| `--min-speed` | Slowest speed you accept, in tokens per second. Default 5. |
-| `--min-kv` | Lowest KV cache precision to consider: `f16`, `q8_0` (default) or `q4_0`. |
-| `--max-loss` | Take the fastest plan whose *measured* quality loss is within this limit. |
-| `--vram`, `--ram` | Use less memory than is free. |
-| `--yes` | Let `run` and `bench` download a model without asking. |
-| `--json` | Machine-readable output for `plan`, `bench` and `doctor`. |
+| `microllm` is not recognised | Open a new terminal. |
+| Your graphics card is not found | Run `microllm doctor`. If it finds no card, update your NVIDIA driver. |
+| It is slower than expected | Plug in your laptop, and close games, browsers and other programs that use the card. |
+| "Nothing fits" | Ask for a shorter chat, such as `-c 2048`, or a smaller model. |
+| Port 8080 is in use | Add `--port 8081`. |
+| You want to remove it | Run `uv tool uninstall microllm-planner` and delete the `.microllm` folder in your home folder. Downloaded models stay in llama.cpp's own download folder. |
 
-If the model still runs out of GPU memory while loading, or a Windows driver spills it into slow
-shared memory, `run` moves two layers off the GPU and tries again.
+Still stuck? [Open an issue](https://github.com/Anandharajan/microLLM/issues/new).
 
-## How it works
+## Good to know
 
-<img alt="Architecture of microLLM: the planner searches weight file, KV cache format and expert placement together, checks a quality limit, a memory model and a time model, and starts unmodified llama.cpp" src="docs/figures/architecture.svg" width="100%">
+- Only one NVIDIA card is used. With an AMD, Intel or Apple graphics chip, models run on the processor.
+- Your chats stay on your computer. microLLM goes online to look up and download models.
+- The predicted speed is for writing answers. Reading a very long text first can take minutes.
+- This is an early version. Speed and compression loss are measured, but not how well models answer.
 
-*Blue boxes are built in this project; the dashed panel is unmodified llama.cpp. Without measured
-quality data, step 2 is skipped and files are ranked by precision, subject to a minimum speed.*
+**Another tool may suit you better:** [Ollama](https://github.com/ollama/ollama) or
+[LM Studio](https://lmstudio.ai) if your model already fits,
+[llama.cpp](https://github.com/ggml-org/llama.cpp) if you like tuning by hand, or
+[AirLLM](https://github.com/lyogavin/airllm) if the model is far bigger than your card and slow answers
+are fine.
 
-A mixture-of-experts model reads only a few experts per token, so its large expert tensors can sit
-in RAM while attention and the KV cache, the model's memory of the conversation, stay on the GPU.
-Weights, KV cache and placement compete for the same space: a smaller KV cache can leave room for
-another layer of experts. microLLM scores the combinations of these three with a cost model instead
-of running each one. We did not find another system that makes these three choices together.
-[docs/method.md](docs/method.md) gives the formulas and their limits.
+## Help test more cards
 
-## What it does not do yet
+Run `microllm demo` and [post the output](https://github.com/Anandharajan/microLLM/issues/new?template=gpu-result.yml).
+A result with no gain is as useful as a good one. To change the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- `--max-loss` works only for three `olmoe-7b` files, the ones with quality data in the package. Other
-  files are ranked by model and bits per weight.
-- Only one NVIDIA GPU is used. Other machines get CPU plans.
-- Predicted speeds were far too high for layers with a long, uncompressed cache in RAM. That is
-  corrected with data from one laptop, and not checked on another machine.
-- Reading speed is not predicted, only writing speed.
-- The memory estimate was 20 to 175 MiB too low for the two Qwen3 models. The safety margin of 200 MiB
-  covered it, but only just. If a model still does not fit, `run` moves layers off the GPU.
-- Speed and quality loss are measured, but there are no task scores. A planned benchmark was stopped
-  early, with too few answers to report.
-- There is no speculative decoding.
-- Speeds for GPUs other than the test machine are estimates from published memory bandwidth.
-
-## Which tool should I use?
-
-| Your situation | A good choice |
-| --- | --- |
-| The model fits in your GPU | [Ollama](https://github.com/ollama/ollama) or [LM Studio](https://lmstudio.ai) |
-| You want to know which models suit your computer | [llmfit](https://github.com/AlexsJones/llmfit) or [whichllm](https://github.com/andyyyy64/whichllm) |
-| You like tuning by hand | [llama.cpp](https://github.com/ggml-org/llama.cpp) with `--fit` and a smaller margin |
-| The model is a bit too big and you want good settings without tuning | **microLLM** |
-| The model is far bigger than your GPU, and slow answers are fine | [AirLLM](https://github.com/lyogavin/airllm) |
-
-We have measured microLLM only against llama.cpp and Ollama's defaults.
-
-## Help test more GPUs
-
-One GPU is not enough to trust a planner. If you have another one, run `microllm demo` and
-[post the output](https://github.com/Anandharajan/microLLM/issues/new?template=gpu-result.yml). It
-takes a few minutes after the model download, and a result with no gain is as useful as a good one.
-To follow new GPU results, watch or star the repository.
-
-## Reproduce the measurements
-
-These scripts are in the repository, not in the installed package, so clone it first.
-
-```
-python experiments/sweep.py results/my-machine Q8_0.gguf Q4_K_M.gguf Q3_K_M.gguf
-python experiments/quality.py results/my-machine text.txt Q8_0.gguf Q8_0.gguf Q4_K_M.gguf Q3_K_M.gguf
-python experiments/evaluate.py results/my-machine
-python experiments/report.py results/my-machine
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) to share results from your GPU.
-
-## Develop
-
-```
-pip install -e ".[dev]"
-pytest && ruff check .
-```
+The raw measurements and test scripts are in the
+[research branch](https://github.com/Anandharajan/microLLM/tree/research).
 
 Licensed under [Apache-2.0](LICENSE). Models have their own licences.

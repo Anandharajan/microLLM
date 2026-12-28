@@ -10,6 +10,7 @@ from microllm.planner import (
     Speed,
     active_bytes,
     back_off,
+    bench_extra,
     calibrate,
     estimate_memory,
     predict_speed,
@@ -197,3 +198,16 @@ def test_f16_cache_in_ram_is_the_slowest():
     full = {k: predict_speed(m, cfg(m, ngl=99, kv=k), PRIOR, 4000) for k in ("f16", "q8_0")}
     assert speed["f16"] < speed["q8_0"]
     assert full["f16"] == full["q8_0"]
+
+
+@pytest.mark.parametrize(
+    "vocab, embed, logged",
+    [(151936, 2560, 307), (151936, 4096, 313), (100352, 1536, 205)],
+)
+def test_llama_bench_needs_room_for_the_whole_vocabulary(vocab, embed, logged):
+    """Compute buffers in MiB that llama-bench logged for Qwen3-4B, Qwen3-8B and Granite."""
+    m = model()
+    m.vocab, m.embed_dim = vocab, embed
+    c = cfg(m, ctx=4096)
+    total = estimate_memory(m, c).compute + bench_extra(m, c)
+    assert total / MIB == pytest.approx(logged, abs=5)

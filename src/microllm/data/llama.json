@@ -1,6 +1,6 @@
 {
   "tag": "b13718",
-  "note": "Checksums were taken from the archives on 27 December 2026. The windows-x64-cuda12 build is the one measured in results/.",
+  "note": "Checksums were taken from the archives on 27 December 2026. The windows-x64-cuda12 build is the one used for the published measurements.",
   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13718",
   "builds": {
     "windows-x64": [

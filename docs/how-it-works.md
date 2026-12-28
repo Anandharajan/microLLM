@@ -1,7 +1,21 @@
-# Method
+# How it works
 
-This describes the current code. The first test used commit 341f55f; the later
-changes are listed in [results](../results/README.md). The code is `src/microllm/planner.py`.
+<img alt="Architecture of microLLM: the planner searches weight file, KV cache format and expert placement together, checks a quality limit, a memory model and a time model, and starts unmodified llama.cpp" src="figures/architecture.svg" width="100%">
+
+*Blue boxes are built in this project; the dashed panel is unmodified llama.cpp. Without measured
+quality data, step 2 is skipped and files are ranked by precision, subject to a minimum speed.*
+
+In short: microLLM reads the size of every part of the model from the file, tries all splits on paper,
+drops the ones that do not fit, and predicts the speed of the rest. By default it takes the best
+quality that still reaches 5 tokens per second.
+
+A mixture-of-experts model reads only a few of its experts per token, so its large expert parts can sit
+in RAM while the rest stays on the GPU. The weight file, the KV cache (the model's memory of the chat)
+and the split compete for the same space, so microLLM chooses them together. We did not find another
+system that makes these three choices together.
+
+The rest of this page gives the details. The code is
+[`src/microllm/planner.py`](../src/microllm/planner.py).
 
 ## Choices
 
@@ -46,6 +60,10 @@ size was used. The compute terms were derived from the same dense models, so thi
 independent test. In the first independent test, 12 settings of OLMoE-1B-7B, the full estimate was 99 to 105 MiB
 above the measured peak.
 
+llama-bench needs more GPU memory than llama-server, because it keeps the scores of the whole
+vocabulary for each of the 512 tokens in a batch: about 300 MiB for Qwen3. `microllm bench` therefore
+moves layers off the GPU until this fits too.
+
 A setting is allowed when VRAM is at most the free memory minus a 200 MiB margin. RAM use is the
 rest of the weights and KV plus 256 MiB, checked against free RAM minus a 1 GiB reserve.
 
@@ -64,7 +82,7 @@ An expert tensor counts for `experts used / experts total` of its size. The KV c
 of the context length. On the GPU it counts as f16 whatever its precision: in both tests a compressed
 cache there saved space but not time. For a layer in RAM the f16 size is multiplied by 8 for f16 and
 by 3 for `q8_0` and `q4_0`. These factors come from Qwen3-4B on one laptop
-([results](../results/README.md#how-good-were-the-predictions)). The constants *a* and *b* start from
+([results](results.md#where-the-predictions-were-wrong)). The constants *a* and *b* start from
 memory bandwidth: a table of published values for the GPU, and a measured copy speed for RAM. They are guesses until calibrated.
 
 `microllm bench` measures up to three placements of the chosen plan with llama-bench. All stored
@@ -92,18 +110,7 @@ the GPU buffers in llama.cpp's log and treats a total above the free memory as o
 
 If loading fails for lack of GPU memory, two layers are moved to the CPU and loading is tried again.
 
-## Evaluation
+## Tests
 
-`experiments/sweep.py` measures, for every file and KV precision, the fullest placement the planner
-allows, one layer more and one less, all experts in RAM, and the midpoint. The order is shuffled
-with a fixed seed. Settings that run out of memory or spill stay in the data and are marked.
-
-`experiments/evaluate.py` fits the speed constants on three `f16` placements of the first file on
-the command line: evenly spaced, starting from all experts in RAM, and never a spilled run. It
-predicts all other settings blind. It then compares the planner's choice with the best measured
-setting, with choosing the best weights first, and with choosing only the placement. All of them
-use the same micro-batch and the same memory margin. For a second model, `--calibrate-from` takes
-the constants from the first model's sweep, so nothing is fitted to the second one.
-
-The first OLMoE Q4_K_M sweep, a grid in steps of four, was used to correct this procedure. Later
-sweeps are the test.
+The test rules, scripts and raw data are in the
+[research branch](https://github.com/Anandharajan/microLLM/tree/research).

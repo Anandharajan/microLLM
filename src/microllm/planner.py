@@ -2,7 +2,7 @@
 
 The memory model is arithmetic on the sizes in the GGUF file plus two estimated terms (the
 compute buffer and the driver's own use). The speed model is linear in the bytes each device
-reads per token. Both are deliberately simple enough to check by hand; see docs/method.md.
+reads per token. Both are deliberately simple enough to check by hand; see docs/how-it-works.md.
 """
 
 from __future__ import annotations
@@ -17,13 +17,13 @@ KV_BYTES = {"f16": 2.0, "q8_0": 34 / 32, "q4_0": 18 / 32}
 KV_ORDER = ["f16", "q8_0", "q4_0"]  # best quality first
 DRIVER_MIB = 120  # CUDA context and allocator overhead outside llama.cpp's own buffers
 RAM_RESERVE_MIB = 1024
-# Allowance for recurrent state and its buffers. Granite 4.0 H Tiny used 90 to 129 MiB more than
-# the formula said without it; see results/README.md.
+# Cautious allowance for the recurrent state of hybrid models, which the formula leaves out.
 HYBRID_MIB = 150
 
 
 # Reading the cache of a layer in RAM costs far more than its bytes, most of all for f16. Measured
-# on one laptop with Qwen3-4B, relative to copying the same number of f16 bytes (docs/method.md).
+# on one laptop with Qwen3-4B, relative to copying the same number of f16 bytes. See
+# docs/how-it-works.md.
 KV_RAM_COST = {"f16": 8.0, "q8_0": 3.0, "q4_0": 3.0}
 
 
@@ -133,12 +133,24 @@ def estimate_memory(m: ModelInfo, c: Config) -> Memory:
     return Memory(weights, kv, compute, DRIVER_MIB * MIB, max(0, ram))
 
 
+def bench_extra(m: ModelInfo, c: Config) -> int:
+    """GPU bytes that llama-bench needs on top of estimate_memory.
+
+    It keeps the scores of the whole vocabulary for every token of a batch, llama-server only for
+    the last one. This matches the buffers logged for Qwen3 and Granite within 40 MiB.
+    """
+    if c.gpu_layers <= 0:
+        return 0
+    scores = 4 * c.ubatch * (m.vocab + 2 * m.embed_dim)
+    return max(0, scores - estimate_memory(m, c).compute)
+
+
 def active_bytes(m: ModelInfo, c: Config, depth: int = 0) -> tuple[float, float]:
     """Bytes read per generated token on the GPU and on the CPU, with a surcharge for KV in RAM."""
     on = _on_gpu(m, c)
     gpu = cpu = 0.0
     # A compressed cache saves space but not time: decoding it costs about what the smaller read
-    # saves (results/README.md), so every precision is charged as f16.
+    # saves (docs/results.md), so every precision is charged as f16.
     kv_layer = m.kv_values_per_token * depth * KV_BYTES["f16"] / m.n_layers
     for i in range(m.n_layers):
         expert = m.layer_expert[i] * m.expert_fraction

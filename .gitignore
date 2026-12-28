@@ -8,6 +8,4 @@ dist/
 .ruff_cache/
 *.gguf
 *.log
-!results/**/*.log
 *.kld
-/paper/

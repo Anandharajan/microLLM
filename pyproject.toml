@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "microllm-planner"
-version = "0.1.0"
+version = "0.2.0"
 description = "Plan and run large language models on small GPUs with llama.cpp"
 readme = "README.md"
 license = "Apache-2.0"
@@ -42,7 +42,6 @@ pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["results"]
 target-version = "py310"
 
 [tool.ruff.lint]

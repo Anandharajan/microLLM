@@ -55,7 +55,7 @@ def test_bench_saves_calibration(moe, monkeypatch, capsys):
     assert len(store.load_samples()) == 3  # repeats replace, not pile up
     capsys.readouterr()
     cli.main(["plan", moe, "-c", "1024"])
-    assert "calibrated on this machine" in capsys.readouterr().out
+    assert "from measurements on this computer" in capsys.readouterr().out
 
 
 def test_run_backs_off_after_out_of_memory(moe, monkeypatch, capsys):
@@ -196,3 +196,18 @@ def test_demo_compares_the_same_file(moe, monkeypatch, capsys, ours, text):
     assert cli.main(["demo", moe, "-c", "1024"]) == 0
     assert started == [(moe, ["-c", "1024"]), (moe, None)]
     assert text in capsys.readouterr().out
+
+
+def test_bench_leaves_room_for_its_own_buffers(moe, monkeypatch):
+    used = []
+    row = {"n_prompt": 0, "n_gen": 64, "avg_ts": 50.0}
+    monkeypatch.setattr(engine, "find", lambda tool: tool)
+    monkeypatch.setattr(engine, "bench", lambda c, *a: used.append(c) or [dict(row)])
+    monkeypatch.setattr(cli, "bench_extra", lambda m, c: 0 if c.cpu_moe_layers >= 2 else 2**33)
+    assert cli.main(["bench", moe, "-c", "1024"]) == 0
+    assert min(c.cpu_moe_layers for c in used) == 2
+
+
+def test_no_command_shows_where_to_start(capsys):
+    assert cli.main([]) == 0
+    assert "microllm run" in capsys.readouterr().out

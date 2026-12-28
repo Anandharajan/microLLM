@@ -3,8 +3,8 @@ message: "If you use this software, please cite it as below."
 title: "microLLM"
 abstract: "A memory planner that runs large language models on small GPUs with llama.cpp."
 type: software
-version: 0.1.0
-date-released: 2026-12-26
+version: 0.2.0
+date-released: 2026-12-28
 license: Apache-2.0
 repository-code: "https://github.com/Anandharajan/microLLM"
 authors:

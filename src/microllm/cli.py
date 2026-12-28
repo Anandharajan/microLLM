@@ -19,6 +19,7 @@ from .planner import (
     Plan,
     Speed,
     back_off,
+    bench_extra,
     predict_speed,
     search,
 )
@@ -38,7 +39,7 @@ def _context(text: str) -> int:
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="microllm", description=__doc__)
     p.add_argument("--version", action="version", version=f"microllm {__version__}")
-    sub = p.add_subparsers(dest="command", required=True)
+    sub = p.add_subparsers(dest="command")
 
     s = sub.add_parser("setup", help="install the tested llama.cpp build")
     s.add_argument("--force", action="store_true", help="install even if llama.cpp was found")
@@ -99,6 +100,15 @@ def _gb(n: float) -> str:
     return f"{n / (1 << 30):.2f} GiB"
 
 
+def describe_place(c: Config, m: ModelInfo) -> str:
+    if not c.gpu_layers:
+        return "everything on the processor"
+    text = f"{min(c.gpu_layers, m.n_layers)} of {m.n_layers} layers on the GPU"
+    if c.cpu_moe_layers:
+        text += f", experts of {c.cpu_moe_layers} layers in RAM"
+    return text
+
+
 def make_plans(a: argparse.Namespace, say=print) -> tuple[list[Plan], dict, dict, object]:
     machine = hardware.detect()
     gpu = machine.gpu
@@ -149,26 +159,20 @@ def distinct(plans: list[Plan], count: int) -> list[Plan]:
 
 def describe(p: Plan, m: ModelInfo, speed: Speed) -> str:
     c, mem = p.config, p.memory
-    if not c.gpu_layers:
-        place = "everything on the CPU"
-    else:
-        place = f"{min(c.gpu_layers, m.n_layers)} of {m.n_layers} layers on the GPU"
-        if m.is_moe:
-            place += f", experts of {c.cpu_moe_layers} layers in RAM"
-    kind = "calibrated on this machine" if speed.calibrated else "estimate, not yet calibrated"
-    loss = f"{p.quality_loss:.4f} KL" if p.quality_loss is not None else "not measured"
-    return (
-        f"{c.model}  ({m.bits_per_weight:.1f} bits per weight)\n"
-        f"  placement  {place}\n"
-        f"  context    {c.ctx} tokens, KV cache {c.kv_type}\n"
-        f"  GPU memory {_gb(mem.vram)} = weights {_gb(mem.weights)} + KV {_gb(mem.kv)}"
-        f" + buffers {_gb(mem.compute + mem.driver)}\n"
-        f"  RAM        {_gb(mem.ram)}\n"
+    kind = "from measurements on this computer" if speed.calibrated else "an estimate"
+    text = (
+        f"{c.model}\n"
+        f"  speed      about {p.tokens_per_s:.1f} tokens/s when answering ({kind})\n"
+        f"  memory     {_gb(mem.vram)} on the GPU and {_gb(mem.ram)} of RAM\n"
+        f"  chat       up to {c.ctx} tokens, roughly {round(c.ctx * 0.75, -2):.0f} English words\n"
         f"  file       {m.file_bytes / 1e9:.1f} GB"
         f"{'' if store.is_downloaded(m.source) else ' to download'}\n"
-        f"  speed      about {p.tokens_per_s:.1f} tokens/s when answering ({kind})\n"
-        f"  quality    loss {loss}"
+        f"  settings   {describe_place(c, m)}; {c.kv_type} KV cache;"
+        f" {m.bits_per_weight:.1f} bits per weight"
     )
+    if p.quality_loss is not None:
+        text += f"\n  quality    measured loss {p.quality_loss:.4f} nats per token"
+    return text
 
 
 def why(p: Plan, a: argparse.Namespace) -> str:
@@ -433,8 +437,15 @@ def cmd_bench(a: argparse.Namespace) -> int:
     if not may_download(m, a.yes):
         return 1
     gpu = machine.gpu.name if machine.gpu else "none"
+    start = plans[0]
+    if machine.gpu:
+        room = machine.gpu.free_mib if a.vram is None else min(machine.gpu.free_mib, a.vram * 1024)
+        while start.config.gpu_layers and (
+            start.memory.vram + bench_extra(m, start.config) > (room - Limits.margin_mib) * MIB
+        ):
+            start = back_off(m, start, speed) or start
     samples, report = [], []
-    for c in neighbours(plans[0].config, m):
+    for c in neighbours(start.config, m):
         predicted = predict_speed(m, c, speed)
         row = {"config": asdict(c), "predicted_tps": predicted, "raw": []}
         try:
@@ -462,11 +473,23 @@ def cmd_bench(a: argparse.Namespace) -> int:
     return 0 if samples else 1
 
 
+START = """microLLM runs AI models that are a bit too big for your graphics card.
+
+  microllm run      pick a model for this computer, download it and chat
+  microllm demo     compare llama.cpp's default settings with microLLM's
+  microllm doctor   check that your graphics card and llama.cpp are found
+
+All commands: microllm --help"""
+
+
 def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")  # Windows consoles may lack some characters
     a = _parser().parse_args(argv)
+    if not a.command:
+        print(START)
+        return 0
     commands = {"setup": cmd_setup, "doctor": cmd_doctor, "models": cmd_models, "plan": cmd_plan,
                 "run": cmd_run, "demo": cmd_demo, "bench": cmd_bench}  # fmt: skip
     try:
